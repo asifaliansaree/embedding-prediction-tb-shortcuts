@@ -16,7 +16,12 @@ src/markers.py           shortcut marker + lung masking
 src/models.py            one Encoder wrapper for all 5 models
 src/extract.py           features once per (model, variant) → features/*.npy
 src/experiments.py       Experiments 1–4 + ablations on saved features (CPU)
-src/metrics.py           AUROC, AUPRC, sens@90%spec, ECE, bootstrap CI
+src/metrics.py           AUROC, AUPRC, sens/spec (val-chosen threshold), ECE, bootstrap CI
+src/check_models.py      load each encoder once → models.md
+src/datasheet.py         counts, dedup and confound notes → data/datasheet.md
+src/annotation.py        sample 1,000 images (+100 shared) and compute Cohen's kappa
+src/baseline_resnet.py   ResNet-50 fine-tuned end-to-end (BCE), one LOHO fold, 3 seeds
+src/report.py            all tables + figures from results/ (one script)
 notebooks/kaggle_runner.ipynb   how to run every stage on Kaggle
 ```
 Outputs go to `/kaggle/working` on Kaggle and `outputs/` locally.
@@ -30,6 +35,10 @@ Outputs go to `/kaggle/working` on Kaggle and `outputs/` locally.
 | 4 | `python src/masks.py` | GPU |
 | 5 | `python src/extract.py --model M --variant {clean,marked,lungmask}` | GPU |
 | 6 | `python src/experiments.py {exp1,exp2,exp3,exp4} --models ...` | CPU |
+| 7 | `python src/report.py` | CPU |
+
+Interim extras: `check_models.py` (GPU), `datasheet.py`, `annotation.py sample` / `kappa`,
+`baseline_resnet.py --heldout shenzhen` (GPU).
 
 Ablations: `exp1 --variant lungmask` (lungs only), `exp1 --label-frac 0.1` (10% labels),
 `exp3 --inlp` (trap after site removal), `exp4` (with/without INLP, every iteration count).
@@ -49,4 +58,4 @@ Viva live task (new marker): edit `marker:` in config.yaml, then
 - [ ] Fill `models.radjepa.id` in config.yaml (check size, input resolution, license on its HF page)
 - [ ] Confirm each dataset's folder layout matches the patterns in `build_manifest.py`
 - [ ] Look at ~20 lung masks by eye
-- [ ] Not built yet: heatmaps / lung-energy %, error-by-artifact analysis, fine-tuning ablation, Gradio app
+- [ ] Not built yet (week 2): heatmaps / lung-energy %, error-by-artifact analysis, fine-tuning ablation, Gradio app

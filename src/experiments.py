@@ -21,7 +21,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from common import ROOT, find_output, load_cfg, work_dir
-from metrics import all_metrics
+from metrics import all_metrics, sens_spec, youden_threshold
 
 
 # ---------- probes ----------
@@ -95,11 +95,19 @@ def exp1(model, cfg, df, variant="clean", label_frac=1.0):
             va = np.flatnonzero(s == "val")
             clf, C = fit_tuned(X[tr], y[tr], X[va], y[va], cfg["probe"]["C_grid"])
             r = dict(model=model, variant=variant, fold=f"heldout_{h}", seed=seed, C=C, label_frac=label_frac)
+            thr = youden_threshold(y[va], clf.predict_proba(X[va])[:, 1])
+            preds = []
             for name in ("test_id", "test_ood"):
                 te = np.flatnonzero(s == name)
-                r.update(all_metrics(y[te], clf.predict_proba(X[te])[:, 1], prefix=f"{name}_"))
+                p = clf.predict_proba(X[te])[:, 1]
+                r.update(all_metrics(y[te], p, prefix=f"{name}_"))
+                r.update(sens_spec(y[te], p, thr, prefix=f"{name}_"))
+                preds.append(pd.DataFrame(dict(image_id=df.image_id.values[te], split=name, y=y[te], p=p)))
             r["drop_auroc"] = r["test_id_auroc"] - r["test_ood_auroc"]
             rows.append(r)
+            d = work_dir() / "results" / "preds"
+            d.mkdir(parents=True, exist_ok=True)
+            pd.concat(preds).to_csv(d / f"exp1_{model}_{variant}_lf{label_frac}_heldout_{h}_s{seed}.csv", index=False)
     return rows
 
 
