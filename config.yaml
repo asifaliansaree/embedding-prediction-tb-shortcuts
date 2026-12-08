@@ -1,6 +1,6 @@
 # Central config. Every script reads this file; change things here, not in code.
-seed: 42
-n_seeds: 5            # repeats for mean ± std
+seed: 0
+n_seeds: 3            # seeds 0,1,2 (synopsis rule); report mean ± std
 image_size: 512       # processed PNG size (each model resizes again to its own input)
 
 # Where the raw datasets live. On Kaggle every attached dataset is under /kaggle/input;
@@ -35,8 +35,8 @@ models:
 marker:
   kind: square          # square | text
   text: "R"
-  size_frac: 0.08       # side length as fraction of image width
-  position: top_left    # top_left | top_right | bottom_left | bottom_right
+  size_frac: 0.047      # 24 px on the 512 px images (synopsis: 24 px white square)
+  position: bottom_left # top_left | top_right | bottom_left | bottom_right
   margin_frac: 0.03
   intensity: 255        # 0-255
 trap_p: [0.0, 0.5, 0.9, 1.0]

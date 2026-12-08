@@ -45,3 +45,15 @@ def bootstrap_ci(y, p, fn=roc_auc_score, n=1000, seed=0):
         if len(np.unique(y[i])) == 2:
             vals.append(fn(y[i], p[i]))
     return float(np.percentile(vals, 2.5)), float(np.percentile(vals, 97.5))
+
+
+def youden_threshold(y, p):
+    """Threshold maximising sensitivity + specificity - 1. Choose it on VALIDATION, apply to test."""
+    fpr, tpr, thr = roc_curve(y, p)
+    return float(thr[np.argmax(tpr - fpr)])
+
+
+def sens_spec(y, p, thr, prefix=""):
+    y, pred = np.asarray(y), np.asarray(p) >= thr
+    return {f"{prefix}sens": float(pred[y == 1].mean()) if (y == 1).any() else np.nan,
+            f"{prefix}spec": float((~pred[y == 0]).mean()) if (y == 0).any() else np.nan}
