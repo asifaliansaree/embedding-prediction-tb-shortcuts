@@ -1,0 +1,97 @@
+"""Artifact annotation (Thu 10 – Fri 11 Dec).
+
+1) python src/annotation.py sample [--n 1000 --overlap 100]
+   Stratified sample (source × label) from the training sources. Writes
+     annotations/sheet_A.csv, annotations/sheet_B.csv  (each = the shared 100 + its own half)
+     annotation_images.zip                              (the sampled images, to label on your laptop)
+   Labels are NOT shown in the sheets, so they can't bias you. Fill in 0/1 for the artifact
+   columns and 1-3 for quality (1 = poor, 3 = good). Google Sheets works; export back to CSV.
+
+2) python src/annotation.py kappa annotations/sheet_A.csv annotations/sheet_B.csv
+   Cohen's kappa per column on the shared 100 (quadratic weights for quality) → annotations/kappa.md,
+   and the merged data/annotations.csv (overlap: A's label, disagreements flagged).
+"""
+import argparse
+import sys
+import zipfile
+
+import pandas as pd
+from sklearn.metrics import cohen_kappa_score
+
+from common import ROOT, data_path, load_cfg, work_dir
+from datasheet import md
+
+COLS = ["text_marker", "tubes_wires", "black_border", "rotated", "quality"]
+
+
+def sample(n, overlap, seed):
+    cfg = load_cfg()
+    df = pd.read_csv(ROOT / "splits" / "splits.csv")
+    df = df[df.source.isin(cfg["training_sources"])]
+    frac = min(1.0, n / len(df))
+    pick = df.groupby(["source", "label"]).sample(frac=frac, random_state=seed)
+    pick = pick.sample(frac=1, random_state=seed).reset_index(drop=True)   # shuffle order
+    shared = pick.iloc[:overlap]
+    rest = pick.iloc[overlap:]
+    halves = {"A": rest.iloc[: len(rest) // 2], "B": rest.iloc[len(rest) // 2:]}
+    out = ROOT / "annotations"
+    out.mkdir(exist_ok=True)
+    for who, half in halves.items():
+        sheet = pd.concat([shared.assign(shared=1), half.assign(shared=0)])
+        sheet = sheet[["image_id", "source", "shared"]].sample(frac=1, random_state=seed + 1)
+        for c in COLS:
+            sheet[c] = ""
+        sheet["notes"] = ""
+        sheet.to_csv(out / f"sheet_{who}.csv", index=False)
+        print(f"sheet_{who}.csv: {len(sheet)} images ({overlap} shared)")
+    z = work_dir() / "annotation_images.zip"
+    with zipfile.ZipFile(z, "w") as zf:
+        for r in pick.itertuples():
+            zf.write(data_path(r.proc_path), r.image_id.replace("/", "__") + ".png")
+    print("wrote", z, "- download it from the notebook output; filenames are image_id with / → __")
+
+
+def kappa(path_a, path_b):
+    a, b = pd.read_csv(path_a), pd.read_csv(path_b)
+    sa, sb = a[a.shared == 1].set_index("image_id"), b[b.shared == 1].set_index("image_id")
+    common = sa.index.intersection(sb.index)
+    rows = []
+    for c in COLS:
+        x, y = sa.loc[common, c], sb.loc[common, c]
+        ok = x.notna() & y.notna()
+        k = cohen_kappa_score(x[ok].astype(int), y[ok].astype(int),
+                              weights="quadratic" if c == "quality" else None)
+        rows.append(dict(column=c, n=int(ok.sum()), kappa=round(k, 3),
+                         agreement=round(float((x[ok] == y[ok]).mean()), 3),
+                         prevalence_A=round(float(x[ok].mean()), 3)))
+    k = pd.DataFrame(rows)
+    note = ("\n\nRule of thumb: < 0.4 poor, 0.4–0.6 moderate, 0.6–0.8 substantial, > 0.8 almost perfect. "
+            "Kappa is unstable when a column is very rare; report raw agreement too.\n")
+    (ROOT / "annotations" / "kappa.md").write_text("# Inter-annotator agreement (shared images)\n\n"
+                                                    + md(k.set_index("column")) + note)
+    print(k.to_string(index=False))
+
+    dis = (sa.loc[common, COLS] != sb.loc[common, COLS]).any(axis=1)
+    merged = pd.concat([sa.loc[common].assign(disagree=dis.astype(int)).reset_index(),
+                        a[a.shared == 0].assign(disagree=0), b[b.shared == 0].assign(disagree=0)])
+    sp = pd.read_csv(ROOT / "splits" / "splits.csv")[["image_id", "label"]]
+    merged = merged.merge(sp, on="image_id", how="left")
+    (ROOT / "data").mkdir(exist_ok=True)
+    merged[["image_id", "source", "label"] + COLS + ["disagree", "notes"]].to_csv(
+        ROOT / "data" / "annotations.csv", index=False)
+    print("wrote data/annotations.csv with", len(merged), "images;", int(dis.sum()), "shared disagreements")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", choices=["sample", "kappa"])
+    ap.add_argument("files", nargs="*")
+    ap.add_argument("--n", type=int, default=1000)
+    ap.add_argument("--overlap", type=int, default=100)
+    a = ap.parse_args()
+    if a.cmd == "sample":
+        sample(a.n, a.overlap, load_cfg()["seed"])
+    elif len(a.files) != 2:
+        sys.exit("kappa needs two sheet paths")
+    else:
+        kappa(*a.files)
