@@ -1,0 +1,8 @@
+data/
+features/
+outputs/
+__pycache__/
+*.npy
+.ipynb_checkpoints/
+# keep these in git:
+!splits/
