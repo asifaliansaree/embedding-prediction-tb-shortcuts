@@ -1,0 +1,52 @@
+# Are TB chest X-ray models reading the disease or the hospital?
+
+Frozen encoders (ResNet-50, DINOv2, I-JEPA, RAD-DINO, RadJEPA) + linear probes, tested for
+cross-hospital transfer, hospital leakage, a controlled shortcut trap, and INLP site removal.
+**Research prototype. Not for clinical use.**
+
+## Layout
+```
+config.yaml              every setting (models, marker, seeds, splits)
+splits/splits.csv        FROZEN splits (committed; never regenerated)
+src/build_manifest.py    find all images → manifest.csv
+src/dedup.py             perceptual-hash dedup + resize → manifest_dedup.csv, processed/
+src/make_splits.py       patient-disjoint + leave-one-hospital-out splits (refuses to overwrite)
+src/masks.py             lung masks (Montgomery manual, torchxrayvision PSPNet for the rest)
+src/markers.py           shortcut marker + lung masking
+src/models.py            one Encoder wrapper for all 5 models
+src/extract.py           features once per (model, variant) → features/*.npy
+src/experiments.py       Experiments 1–4 + ablations on saved features (CPU)
+src/metrics.py           AUROC, AUPRC, sens@90%spec, ECE, bootstrap CI
+notebooks/kaggle_runner.ipynb   how to run every stage on Kaggle
+```
+Outputs go to `/kaggle/working` on Kaggle and `outputs/` locally.
+
+## Run order
+| # | Command | Where |
+|---|---|---|
+| 1 | `python src/build_manifest.py` | CPU |
+| 2 | `python src/dedup.py` | CPU |
+| 3 | `python src/make_splits.py` → commit `splits/` | CPU |
+| 4 | `python src/masks.py` | GPU |
+| 5 | `python src/extract.py --model M --variant {clean,marked,lungmask}` | GPU |
+| 6 | `python src/experiments.py {exp1,exp2,exp3,exp4} --models ...` | CPU |
+
+Ablations: `exp1 --variant lungmask` (lungs only), `exp1 --label-frac 0.1` (10% labels),
+`exp3 --inlp` (trap after site removal), `exp4` (with/without INLP, every iteration count).
+
+Viva live task (new marker): edit `marker:` in config.yaml, then
+`python src/extract.py --model raddino --variant marked --tag _big` and
+`python src/experiments.py exp3 --models raddino --tag _big`.
+
+## Splits
+- `split_indist`: 70/15/15 by patient, stratified per source × label.
+- `split_loho_<h>`: hospital `h` = `test_ood`; other sources keep train/val and their test becomes `test_id`.
+  One fold therefore gives same-hospital and new-hospital AUROC.
+- Kaggle TB database is `exclude`d from training (TB and Normal come from different sources: confounded).
+- sha256 of splits.csv is in `splits/splits.sha256`.
+
+## Before Day 1 (TODO)
+- [ ] Fill `models.radjepa.id` in config.yaml (check size, input resolution, license on its HF page)
+- [ ] Confirm each dataset's folder layout matches the patterns in `build_manifest.py`
+- [ ] Look at ~20 lung masks by eye
+- [ ] Not built yet: heatmaps / lung-energy %, error-by-artifact analysis, fine-tuning ablation, Gradio app

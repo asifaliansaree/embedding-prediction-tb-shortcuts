@@ -1,0 +1,49 @@
+# Central config. Every script reads this file; change things here, not in code.
+seed: 42
+n_seeds: 5            # repeats for mean ± std
+image_size: 512       # processed PNG size (each model resizes again to its own input)
+
+# Where the raw datasets live. On Kaggle every attached dataset is under /kaggle/input;
+# build_manifest.py searches that whole tree, so the exact folder names don't matter.
+input_root_local: data/raw
+input_root_kaggle: /kaggle/input
+
+sources:
+  montgomery: {country: USA}
+  shenzhen:   {country: China}
+  tbx11k:     {country: China, sick_but_not_tb_label: 0}   # decision: "sick" counts as not-TB
+  kaggle_tb:  {country: mixed}
+
+# Kaggle TB database: TB and Normal come from different original sources (confounded).
+# Kept for the dedup check and as a discussion example, NOT for training.
+training_sources: [montgomery, shenzhen, tbx11k]
+heldout_hospitals: [montgomery, shenzhen]   # leave-one-hospital-out folds
+split_fracs: {train: 0.70, val: 0.15, test: 0.15}
+
+dedup:
+  phash_max_hamming: 4
+  source_priority: [montgomery, shenzhen, tbx11k, kaggle_tb]   # which copy to keep
+
+models:
+  resnet50: {lib: timm, id: resnet50.a1_in1k, batch: 64}
+  dinov2:   {lib: hf, id: facebook/dinov2-base, pool: cls, batch: 64}
+  ijepa:    {lib: hf, id: facebook/ijepa_vith14_1k, pool: mean, batch: 8}
+  raddino:  {lib: hf, id: microsoft/rad-dino, pool: cls, batch: 32}
+  radjepa:  {lib: hf, id: null, pool: mean, batch: 16}   # TODO: fill in after checking its HF page
+
+# Experiment 3: shortcut trap. Change these live in the viva.
+marker:
+  kind: square          # square | text
+  text: "R"
+  size_frac: 0.08       # side length as fraction of image width
+  position: top_left    # top_left | top_right | bottom_left | bottom_right
+  margin_frac: 0.03
+  intensity: 255        # 0-255
+trap_p: [0.0, 0.5, 0.9, 1.0]
+
+probe:
+  C_grid: [0.001, 0.01, 0.1, 1.0, 10.0]
+  train_subsample: 0.9  # each seed fits on a different 90% of train
+inlp:
+  max_iter: 15
+  stop_margin: 0.05     # stop when site balanced-acc < chance + margin

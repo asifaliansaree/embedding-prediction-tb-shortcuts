@@ -1,0 +1,14 @@
+torch
+torchvision
+timm
+transformers>=4.47
+scikit-learn
+pandas
+numpy
+pyyaml
+pillow
+imagehash
+torchxrayvision
+grad-cam
+gradio
+tqdm
