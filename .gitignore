@@ -1,8 +1,10 @@
-data/
+data/raw/
+data/processed/
+annotations/images/
+*.zip
 features/
 outputs/
 __pycache__/
 *.npy
 .ipynb_checkpoints/
-# keep these in git:
-!splits/
+# kept in git: splits/, data/datasheet.md, data/annotations.csv, results/*.csv
