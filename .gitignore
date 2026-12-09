@@ -9,3 +9,4 @@ __pycache__/
 .ipynb_checkpoints/
 # kept in git: splits/, data/datasheet.md, data/annotations.csv, results/*.csv
 external/
+.DS_Store
