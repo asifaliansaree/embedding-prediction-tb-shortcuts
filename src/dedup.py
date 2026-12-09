@@ -81,8 +81,13 @@ def main():
     cfg = load_cfg()
     df = pd.read_csv(find_output("manifest.csv"))
     cache = work_dir() / "phash_bits.npy"   # rerunning skips the 20-min hashing step
-    if cache.exists() and len(np.load(cache)) == len(df):
-        bits = np.load(cache)
+    try:   # also finds the cache inside an attached earlier version of this notebook
+        old = np.load(find_output("phash_bits.npy"))
+    except FileNotFoundError:
+        old = None
+    if old is not None and len(old) == len(df):
+        bits = old
+        np.save(cache, bits)
     else:
         bits = np.stack([phash_bits(p) for p in tqdm(df["path"], desc="hashing")])
         np.save(cache, bits)
