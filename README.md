@@ -66,7 +66,7 @@ Viva live task (new marker): edit `marker:` in config.yaml, then
 
 ## Before Day 1 (TODO)
 - [ ] NEPA load test: `python src/check_models.py --models nepa` (row lands in models.md)
-- [ ] Fill `models.radjepa.id` in config.yaml (check size, input resolution, license on its HF page)
+- [x] RadJEPA: `AIDElab-IITBombay/RadJEPA` (ViT-B/14, Apache-2.0; normalisation not stated by the authors, ImageNet assumed)
 - [ ] Confirm each dataset's folder layout matches the patterns in `build_manifest.py`
 - [ ] Look at ~20 lung masks by eye
 - [ ] Not built yet (week 2): heatmaps / lung-energy %, error-by-artifact analysis, fine-tuning ablation, Gradio app

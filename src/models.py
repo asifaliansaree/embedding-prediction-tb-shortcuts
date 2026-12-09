@@ -26,6 +26,17 @@ class Encoder:
             dc = timm.data.resolve_data_config({}, model=self.model)
             tf = timm.data.create_transform(**dc)
             self.prep = lambda ims: torch.stack([tf(i.convert("RGB")) for i in ims])
+        elif lib == "radjepa":
+            # AIDElab-IITBombay/RadJEPA: custom code on the Hub (trust_remote_code). It wraps a timm ViT-B/14
+            # (no CLS token) and its own forward returns only the pooled mean, so we call the inner timm
+            # model's forward_features to also get the patch tokens. Normalisation is not stated by the
+            # authors; ImageNet mean/std is assumed (I-JEPA default). If timm errors: pip install timm==1.0.24
+            from torchvision import transforms as T
+            from transformers import AutoModel
+            self.model = AutoModel.from_pretrained(spec["id"], trust_remote_code=True)
+            tf = T.Compose([T.Resize((224, 224)), T.ToTensor(),
+                            T.Normalize((0.485, 0.456, 0.406), (0.229, 0.224, 0.225))])
+            self.prep = lambda ims: torch.stack([tf(i.convert("L").convert("RGB")) for i in ims])
         elif lib == "nepa":
             import nepa_utils
             self.model = nepa_utils.load_nepa(spec["id"], cfg)
@@ -49,6 +60,9 @@ class Encoder:
         x = self.prep(images).to(self.device, self.dtype)
         if self.spec["lib"] == "timm":
             return {"main": self.model(x).float().cpu().numpy()}, None
+        if self.spec["lib"] == "radjepa":
+            patches = self.model.model.forward_features(x).float()      # (B, 256, 768), final norm applied
+            return {"main": patches.mean(1).cpu().numpy()}, patches.cpu().numpy().astype(np.float16)
         h = self.model(pixel_values=x).last_hidden_state.float()
         if self.spec["lib"] == "nepa":
             import nepa_utils

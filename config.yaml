@@ -35,7 +35,7 @@ models:
   ijepa:    {lib: hf, id: facebook/ijepa_vith14_1k, extra_pools: [], batch: 8, family: JEPA, pretrain: natural}
   nepa:     {lib: nepa, id: SixAILab/nepa-base-patch14-224, extra_pools: [last], fp32: true, batch: 32, family: NEPA, pretrain: natural}
   raddino:  {lib: hf, id: microsoft/rad-dino, extra_pools: [cls], batch: 32, family: DINO, pretrain: medical}
-  radjepa:  {lib: hf, id: null, extra_pools: [], batch: 16, family: JEPA, pretrain: medical}   # TODO: fill in after checking its HF page
+  radjepa:  {lib: radjepa, id: AIDElab-IITBombay/RadJEPA, extra_pools: [], batch: 32, family: JEPA, pretrain: medical}  # ViT-B/14, Apache-2.0, trust_remote_code
   nepa_cxr: {lib: nepa, id: null, extra_pools: [last], fp32: true, batch: 32, family: NEPA, pretrain: medical}  # stretch S1: path to the continued-pretraining checkpoint
 
 # NEPA needs the authors' code (models/vit_nepa) and was tested with transformers 4.56.2.
