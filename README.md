@@ -1,6 +1,6 @@
-# Are TB chest X-ray models reading the disease or the hospital?
+# Are TB chest X-ray models reading the disease or the hospital? (JEPA and NEPA shortcut stress test)
 
-Frozen encoders (ResNet-50, DINOv2, I-JEPA, RAD-DINO, RadJEPA) + linear probes, tested for
+Six frozen encoders (ResNet-50, DINOv2, I-JEPA, NEPA, RAD-DINO, RadJEPA; stretch: NEPA-CXR) + linear probes, tested for
 cross-hospital transfer, hospital leakage, a controlled shortcut trap, and INLP site removal.
 **Research prototype. Not for clinical use.**
 
@@ -13,7 +13,9 @@ src/dedup.py             perceptual-hash dedup + resize → manifest_dedup.csv, 
 src/make_splits.py       patient-disjoint + leave-one-hospital-out splits (refuses to overwrite)
 src/masks.py             lung masks (Montgomery manual, torchxrayvision PSPNet for the rest)
 src/markers.py           shortcut marker + lung masking
-src/models.py            one Encoder wrapper for all 5 models
+src/models.py            one Encoder wrapper for all encoders (main = mean of patch tokens)
+src/nepa_utils.py        NEPA loading (authors' repo), preprocessing, mean/last pooling, feature sanity checks
+src/nepa_pretrain_cxr.py stretch S1: export one fold's unlabeled train images + NEPA-CXR training command
 src/extract.py           features once per (model, variant) → features/*.npy
 src/experiments.py       Experiments 1–4 + ablations on saved features (CPU)
 src/metrics.py           AUROC, AUPRC, sens/spec (val-chosen threshold), ECE, bootstrap CI
@@ -21,7 +23,7 @@ src/check_models.py      load each encoder once → models.md
 src/datasheet.py         counts, dedup and confound notes → data/datasheet.md
 src/annotation.py        sample 1,000 images (+100 shared) and compute Cohen's kappa
 src/baseline_resnet.py   ResNet-50 fine-tuned end-to-end (BCE), one LOHO fold, 3 seeds
-src/report.py            all tables + figures from results/ (one script)
+src/report.py            all tables + figures, NEPA hypotheses H1–H3, results/e1_e2.csv (synopsis format)
 notebooks/kaggle_runner.ipynb   how to run every stage on Kaggle
 ```
 Outputs go to `/kaggle/working` on Kaggle and `outputs/` locally.
@@ -47,6 +49,14 @@ Viva live task (new marker): edit `marker:` in config.yaml, then
 `python src/extract.py --model raddino --variant marked --tag _big` and
 `python src/experiments.py exp3 --models raddino --tag _big`.
 
+## NEPA
+- Weights `SixAILab/nepa-base-patch14-224` (ViT-B/14, Apache-2.0); code cloned from github.com/SihanXU/nepa.
+- transformers 4.56.2 (pinned in requirements.txt). Input 224×224, mean = std = 0.5, causal attention (default).
+- Features: `nepa_<variant>.npy` = mean of patch tokens (main), `nepa_last_<variant>.npy` = last token (E5 ablation:
+  `experiments.py exp1/exp3 --models nepa --pooling last`).
+- Fair comparisons: NEPA vs DINOv2 and I-JEPA only (all natural-image pretraining). Never vs RAD-DINO/RadJEPA unless S1 ran.
+- Every extraction runs a sanity check (NaN, constant, collapsed features) and stops if it fails.
+
 ## Splits
 - `split_indist`: 70/15/15 by patient, stratified per source × label.
 - `split_loho_<h>`: hospital `h` = `test_ood`; other sources keep train/val and their test becomes `test_id`.
@@ -55,6 +65,7 @@ Viva live task (new marker): edit `marker:` in config.yaml, then
 - sha256 of splits.csv is in `splits/splits.sha256`.
 
 ## Before Day 1 (TODO)
+- [ ] NEPA load test: `python src/check_models.py --models nepa` (row lands in models.md)
 - [ ] Fill `models.radjepa.id` in config.yaml (check size, input resolution, license on its HF page)
 - [ ] Confirm each dataset's folder layout matches the patterns in `build_manifest.py`
 - [ ] Look at ~20 lung masks by eye

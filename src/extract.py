@@ -6,7 +6,9 @@ Variants:
   marked    the shortcut marker from config.yaml added (on EVERY image; trap.py picks rows)
   lungmask  everything outside the lungs zeroed (needs masks.py first)
 
-Writes features/<model>_<variant>.npy, rows in the same order as splits/splits.csv
+Writes features/<model>_<variant>.npy (main pooling = mean of patch tokens), rows in splits/splits.csv order
+       features/<model>_<pool>_<variant>.npy for extra poolings (cls; NEPA: last)
+       features/sanity_<model>_<variant>.csv (NaN / constant / collapse check; fails the run if bad)
        features/<model>_<variant>_patches.npy for the first --save-patches test images (heatmaps)
 Run:  python src/extract.py --model raddino --variant clean
 """
@@ -21,6 +23,7 @@ from tqdm import tqdm
 from common import ROOT, data_path, load_cfg, seed_all, work_dir
 from markers import add_marker, apply_lung_mask
 from models import Encoder
+from nepa_utils import sanity
 
 
 class DS(torch.utils.data.Dataset):
@@ -60,10 +63,11 @@ def main():
     dl = torch.utils.data.DataLoader(DS(df, a.variant, cfg), batch_size=bs, num_workers=2,
                                      collate_fn=as_list)
     test_rows = set(np.flatnonzero(df["split_indist"].eq("test").values)[: a.save_patches])
-    feats, patches, patch_rows, i0 = [], [], [], 0
+    feats, patches, patch_rows, i0 = {}, [], [], 0
     for ims in tqdm(dl, desc=f"{a.model}/{a.variant}"):
-        f, p = enc(ims)
-        feats.append(f)
+        pools, p = enc(ims)
+        for k, v in pools.items():
+            feats.setdefault(k, []).append(v)
         if p is not None:
             for k in range(len(ims)):
                 if i0 + k in test_rows:
@@ -71,13 +75,22 @@ def main():
         i0 += len(ims)
     out = work_dir() / "features"
     out.mkdir(exist_ok=True)
-    name = f"{a.model}_{a.variant}{a.tag}"
-    np.save(out / f"{name}.npy", np.concatenate(feats).astype(np.float32))
+    report = []
+    for pool, chunks in feats.items():
+        # main pooling: <model>_<variant>.npy ; extras: <model>_<pool>_<variant>.npy (e.g. nepa_last_clean.npy)
+        name = f"{a.model}_{a.variant}{a.tag}" if pool == "main" else f"{a.model}_{pool}_{a.variant}{a.tag}"
+        X = np.concatenate(chunks).astype(np.float32)
+        np.save(out / f"{name}.npy", X)
+        report.append(sanity(X, name))
+        print("saved", out / f"{name}.npy", X.shape)
+    pd.DataFrame(report).to_csv(out / f"sanity_{a.model}_{a.variant}{a.tag}.csv", index=False)
     if patches:
+        name = f"{a.model}_{a.variant}{a.tag}"
         np.save(out / f"{name}_patches.npy", np.stack(patches))
         np.save(out / f"{name}_patch_rows.npy", np.array(patch_rows))
-    print("saved", out / f"{name}.npy", np.concatenate(feats).shape)
-
+    if not all(r["ok"] for r in report):
+        raise SystemExit("Sanity check failed (NaN, constant or collapsed features): fix preprocessing "
+                         "or the attention mode before running any experiment.")
 
 if __name__ == "__main__":
     main()
