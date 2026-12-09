@@ -47,9 +47,25 @@ def groups_from_pairs(n, pairs):
     return np.array([find(i) for i in range(n)])
 
 
+def thumb(path, size=64):
+    a = np.asarray(Image.open(path).convert("L").resize((size, size), Image.BILINEAR), dtype=np.float32).ravel()
+    a = a - a.mean()
+    return a / (np.linalg.norm(a) + 1e-8)
+
+
+def verify_pairs(paths, pairs, min_corr):
+    """pHash alone over-matches chest X-rays (they all look alike at 8x8), so every candidate
+    pair must also have pixel correlation >= min_corr on 64x64 thumbnails to count as a duplicate."""
+    need = sorted({i for i, j, _ in pairs} | {j for i, j, _ in pairs})
+    th = {i: thumb(paths[i]) for i in tqdm(need, desc="verifying candidates")}
+    return [(i, j, d) for i, j, d in pairs if float(th[i] @ th[j]) >= min_corr]
+
+
 def dedup(df, bits, cfg):
     prio = {s: k for k, s in enumerate(cfg["dedup"]["source_priority"])}
-    pairs = near_pairs(bits, cfg["dedup"]["phash_max_hamming"])
+    cand = near_pairs(bits, cfg["dedup"]["phash_max_hamming"])
+    pairs = verify_pairs(df["path"].tolist(), cand, cfg["dedup"].get("min_pixel_corr", 0.97))
+    print(f"{len(cand)} pHash candidate pairs, {len(pairs)} confirmed by pixel correlation")
     df = df.copy()
     df["group"] = groups_from_pairs(len(df), pairs)
     df["prio"] = df["source"].map(prio)
@@ -64,7 +80,12 @@ def dedup(df, bits, cfg):
 def main():
     cfg = load_cfg()
     df = pd.read_csv(find_output("manifest.csv"))
-    bits = np.stack([phash_bits(p) for p in tqdm(df["path"], desc="hashing")])
+    cache = work_dir() / "phash_bits.npy"   # rerunning skips the 20-min hashing step
+    if cache.exists() and len(np.load(cache)) == len(df):
+        bits = np.load(cache)
+    else:
+        bits = np.stack([phash_bits(p) for p in tqdm(df["path"], desc="hashing")])
+        np.save(cache, bits)
     df, pairs = dedup(df, bits, cfg)
 
     out = work_dir()
