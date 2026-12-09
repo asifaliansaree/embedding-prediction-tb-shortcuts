@@ -24,12 +24,26 @@ dedup:
   phash_max_hamming: 4
   source_priority: [montgomery, shenzhen, tbx11k, kaggle_tb]   # which copy to keep
 
+# Encoder names are fixed (synopsis): resnet50, dinov2, ijepa, nepa, raddino, radjepa, nepa_cxr.
+# Main feature = mean of patch tokens for every ViT (ResNet: global average pool).
+# Extra poolings are saved too: features/<model>_<pool>_<variant>.npy
+#   cls  for ViTs that have a CLS token (not NEPA: under causal attention its CLS sees only itself)
+#   last for NEPA (the last patch token has seen every patch) -> E5 pooling ablation
 models:
-  resnet50: {lib: timm, id: resnet50.a1_in1k, batch: 64}
-  dinov2:   {lib: hf, id: facebook/dinov2-base, pool: cls, batch: 64}
-  ijepa:    {lib: hf, id: facebook/ijepa_vith14_1k, pool: mean, batch: 8}
-  raddino:  {lib: hf, id: microsoft/rad-dino, pool: cls, batch: 32}
-  radjepa:  {lib: hf, id: null, pool: mean, batch: 16}   # TODO: fill in after checking its HF page
+  resnet50: {lib: timm, id: resnet50.a1_in1k, batch: 64, family: supervised, pretrain: natural}
+  dinov2:   {lib: hf, id: facebook/dinov2-base, extra_pools: [cls], batch: 64, family: DINO, pretrain: natural}
+  ijepa:    {lib: hf, id: facebook/ijepa_vith14_1k, extra_pools: [], batch: 8, family: JEPA, pretrain: natural}
+  nepa:     {lib: nepa, id: SixAILab/nepa-base-patch14-224, extra_pools: [last], fp32: true, batch: 32, family: NEPA, pretrain: natural}
+  raddino:  {lib: hf, id: microsoft/rad-dino, extra_pools: [cls], batch: 32, family: DINO, pretrain: medical}
+  radjepa:  {lib: hf, id: null, extra_pools: [], batch: 16, family: JEPA, pretrain: medical}   # TODO: fill in after checking its HF page
+  nepa_cxr: {lib: nepa, id: null, extra_pools: [last], fp32: true, batch: 32, family: NEPA, pretrain: medical}  # stretch S1: path to the continued-pretraining checkpoint
+
+# NEPA needs the authors' code (models/vit_nepa) and was tested with transformers 4.56.2.
+nepa:
+  repo: https://github.com/SihanXU/nepa.git
+  repo_dir_kaggle: /kaggle/working/nepa_repo
+  repo_dir_local: external/nepa
+  heldout_for_cxr: shenzhen        # S1 pretrains on the TRAIN split of this LOHO fold only
 
 # Experiment 3: shortcut trap. Change these live in the viva.
 marker:

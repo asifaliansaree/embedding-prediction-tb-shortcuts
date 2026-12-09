@@ -1,6 +1,8 @@
 """Load each frozen encoder behind one interface:
-    enc = Encoder(name, cfg); feats, patches = enc(list_of_PIL_images)
-feats: (B, D) image embedding. patches: (B, N, D) patch tokens for ViTs (None for ResNet).
+    enc = Encoder(name, cfg); pools, patches = enc(list_of_PIL_images)
+pools:   {"main": (B, D), plus any extra_pools from config, e.g. "cls" or "last"}
+         main = mean of patch tokens for ViTs (synopsis), global average pool for ResNet.
+patches: (B, N, D) final-layer patch tokens for ViTs (None for ResNet), for heatmaps.
 """
 import numpy as np
 import torch
@@ -10,38 +12,55 @@ class Encoder:
     def __init__(self, name, cfg, device=None):
         spec = cfg["models"][name]
         if spec["id"] is None:
-            raise SystemExit(f"models.{name}.id is empty in config.yaml: fill in the Hugging Face id first")
-        self.name, self.spec = name, spec
+            raise SystemExit(f"models.{name}.id is empty in config.yaml: fill it in first")
+        self.name, self.spec, self.cfg = name, spec, cfg
+        self.extra = spec.get("extra_pools", [])
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
-        self.dtype = torch.float16 if self.device == "cuda" else torch.float32
-        if spec["lib"] == "timm":
+        # fp16 on GPU, except models marked fp32 (NEPA: its between-image differences are small,
+        # std ~5e-4 for the last token, too close to fp16 rounding)
+        self.dtype = torch.float16 if self.device == "cuda" and not spec.get("fp32") else torch.float32
+        lib = spec["lib"]
+        if lib == "timm":
             import timm
             self.model = timm.create_model(spec["id"], pretrained=True, num_classes=0)
             dc = timm.data.resolve_data_config({}, model=self.model)
-            self.tf = timm.data.create_transform(**dc)
-            self.prep = lambda ims: torch.stack([self.tf(i.convert("RGB")) for i in ims])
+            tf = timm.data.create_transform(**dc)
+            self.prep = lambda ims: torch.stack([tf(i.convert("RGB")) for i in ims])
+        elif lib == "nepa":
+            import nepa_utils
+            self.model = nepa_utils.load_nepa(spec["id"], cfg)
+            self.prep = nepa_utils.preprocess
         else:
             from transformers import AutoImageProcessor, AutoModel
             # HF_TOKEN from Kaggle Secrets is picked up automatically if set in os.environ
-            self.proc = AutoImageProcessor.from_pretrained(spec["id"])
+            proc = AutoImageProcessor.from_pretrained(spec["id"])
             self.model = AutoModel.from_pretrained(spec["id"])
-            self.prep = lambda ims: self.proc(images=[i.convert("RGB") for i in ims],
-                                              return_tensors="pt")["pixel_values"]
+            self.prep = lambda ims: proc(images=[i.convert("RGB") for i in ims], return_tensors="pt")["pixel_values"]
         self.model.to(self.device, self.dtype).eval()
+
+    @property
+    def attention_mode(self):
+        if self.spec["lib"] == "nepa":
+            return "causal" if getattr(self.model.config, "is_causal", True) else "bidirectional"
+        return "n/a (CNN)" if self.spec["lib"] == "timm" else "bidirectional"
 
     @torch.no_grad()
     def __call__(self, images):
         x = self.prep(images).to(self.device, self.dtype)
         if self.spec["lib"] == "timm":
-            return self.model(x).float().cpu().numpy(), None
+            return {"main": self.model(x).float().cpu().numpy()}, None
         h = self.model(pixel_values=x).last_hidden_state.float()
-        n_patch = self._n_patches(x)
-        patches = h[:, -n_patch:]                      # drop CLS / register tokens
-        if self.spec.get("pool") == "cls":
-            feat = h[:, 0]
+        if self.spec["lib"] == "nepa":
+            import nepa_utils
+            pooled, patches = nepa_utils.pool(h)
+            pools = {"main": pooled["mean"], **{k: pooled[k] for k in self.extra}}
         else:
-            feat = patches.mean(1)
-        return feat.cpu().numpy(), patches.cpu().numpy().astype(np.float16)
+            patches = h[:, -self._n_patches(x):]          # drop CLS / register tokens
+            pools = {"main": patches.mean(1)}
+            if "cls" in self.extra:
+                pools["cls"] = h[:, 0]
+        return ({k: v.cpu().numpy() for k, v in pools.items()},
+                patches.cpu().numpy().astype(np.float16))
 
     def _n_patches(self, x):
         ps = self.model.config.patch_size
