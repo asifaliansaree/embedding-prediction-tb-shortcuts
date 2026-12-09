@@ -20,7 +20,7 @@ from common import ROOT, load_cfg
 from models import Encoder
 from nepa_utils import sanity
 
-LICENSES = {"nepa": "Apache-2.0 (HF card)"}   # fill the rest from each model's HF page
+LICENSES = {"nepa": "Apache-2.0 (HF card)", "radjepa": "Apache-2.0 (HF card)"}   # fill the rest from each model's HF page
 
 
 def test_images(paths):
