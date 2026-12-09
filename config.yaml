@@ -21,7 +21,8 @@ heldout_hospitals: [montgomery, shenzhen]   # leave-one-hospital-out folds
 split_fracs: {train: 0.70, val: 0.15, test: 0.15}
 
 dedup:
-  phash_max_hamming: 4
+  phash_max_hamming: 4      # candidate filter only
+  min_pixel_corr: 0.97      # a candidate counts as a duplicate only if 64x64 pixels correlate this much
   source_priority: [montgomery, shenzhen, tbx11k, kaggle_tb]   # which copy to keep
 
 # Encoder names are fixed (synopsis): resnet50, dinov2, ijepa, nepa, raddino, radjepa, nepa_cxr.
