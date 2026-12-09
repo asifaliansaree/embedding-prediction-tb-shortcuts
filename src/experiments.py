@@ -7,6 +7,7 @@
   python src/experiments.py exp3 --models ... --inlp                # trap after site removal
   python src/experiments.py exp1 --models raddino --variant lungmask   # lungs-only ablation
   python src/experiments.py exp1 --models raddino --label-frac 0.1     # 10%-labels ablation
+  python src/experiments.py exp1 --models nepa --pooling last          # NEPA pooling ablation (also exp3)
 
 Results are appended to <work>/results/<exp>.csv (one row per model x fold x seed);
 summarise with pandas groupby(...).agg(["mean", "std"]).
@@ -45,18 +46,27 @@ def subsample(idx, y, frac, rng):
     return np.sort(np.concatenate(keep))
 
 
+POOLING = "mean"   # set by --pooling; "last" = NEPA last-token ablation, "cls" = CLS token
+
+
+def feat_name(model, variant):
+    return f"{model}_{variant}" if POOLING == "mean" else f"{model}_{POOLING}_{variant}"
+
+
 def load_feats(model, variant):
-    return np.load(find_output(f"features/{model}_{variant}.npy"))
+    return np.load(find_output(f"features/{feat_name(model, variant)}.npy"))
 
 
 def save(rows, exp):
     out = work_dir() / "results"
     out.mkdir(exist_ok=True)
     df = pd.DataFrame(rows)
+    df.insert(0, "experiment", exp)
+    df.insert(2, "pooling", POOLING)
     f = out / f"{exp}.csv"
     df.to_csv(f, mode="a", header=not f.exists(), index=False)
     num = [c for c in df.columns if df[c].dtype.kind == "f"]
-    keys = [c for c in ("model", "variant", "fold", "p", "inlp_iters", "label_frac") if c in df]
+    keys = [c for c in ("model", "pooling", "variant", "fold", "p", "inlp_iters", "label_frac") if c in df]
     print(df.groupby(keys)[num].agg(["mean", "std"]).round(3).to_string())
 
 
@@ -107,7 +117,7 @@ def exp1(model, cfg, df, variant="clean", label_frac=1.0):
             rows.append(r)
             d = work_dir() / "results" / "preds"
             d.mkdir(parents=True, exist_ok=True)
-            pd.concat(preds).to_csv(d / f"exp1_{model}_{variant}_lf{label_frac}_heldout_{h}_s{seed}.csv", index=False)
+            pd.concat(preds).to_csv(d / f"exp1_{feat_name(model, variant)}_lf{label_frac}_heldout_{h}_s{seed}.csv", index=False)
     return rows
 
 
@@ -206,7 +216,11 @@ def main():
     ap.add_argument("--label-frac", type=float, default=1.0)
     ap.add_argument("--tag", default="", help="exp3: use features/<model>_marked<tag>.npy")
     ap.add_argument("--inlp", action="store_true", help="exp3: apply site removal first")
+    ap.add_argument("--pooling", default="mean", choices=["mean", "last", "cls"],
+                    help="which saved pooling to use (E5 NEPA pooling ablation: --pooling last)")
     a = ap.parse_args()
+    global POOLING
+    POOLING = a.pooling
     cfg = load_cfg()
     df = pd.read_csv(ROOT / "splits" / "splits.csv")
     rows = []

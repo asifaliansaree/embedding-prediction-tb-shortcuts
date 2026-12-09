@@ -1,7 +1,8 @@
 torch
 torchvision
 timm
-transformers>=4.47
+transformers==4.56.2   # NEPA was tested with this version; also fine for I-JEPA/DINOv2/RAD-DINO
+datasets              # NEPA-CXR stretch only
 scikit-learn
 pandas
 numpy

@@ -8,3 +8,4 @@ __pycache__/
 *.npy
 .ipynb_checkpoints/
 # kept in git: splits/, data/datasheet.md, data/annotations.csv, results/*.csv
+external/
