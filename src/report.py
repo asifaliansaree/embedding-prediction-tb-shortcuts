@@ -72,11 +72,12 @@ def e2_table(out):
     out.append("## E2: hospital detector\n\n" + md(t))
     s = d[(d.variant == "normals_only") & (d.pooling == "mean")].groupby("model").site_bal_acc.agg(["mean", "std"])
     s = s.reindex([m for m in ORDER if m in s.index])
-    fig, ax = plt.subplots(figsize=(5, 3))
+    fig, ax = plt.subplots(figsize=(6, 3.4))
     ax.bar(s.index, s["mean"], yerr=s["std"], capsize=4, color=[COLOURS.get(m, "#4C72B0") for m in s.index])
     ax.axhline(d["chance"].iloc[0], ls="--", c="grey", label="chance")
-    ax.set_ylabel("site balanced accuracy"); ax.set_ylim(0, 1.05); ax.legend(frameon=False)
-    ax.set_title("E2: how well features identify the hospital (normals only)")
+    ax.set_ylabel("site balanced accuracy"); ax.set_ylim(0, 1.05)
+    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.12), fontsize=8)
+    ax.set_title("E2: hospital identified from features\n(normal images only)", fontsize=10)
     fig.tight_layout(); fig.savefig(FIG / "e2_site_accuracy.png", dpi=200); plt.close(fig)
 
 
