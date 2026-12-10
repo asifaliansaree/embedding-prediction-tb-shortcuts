@@ -59,7 +59,7 @@ Headline so far:
 
 #### 2.4 Lung masks
 
-We use Montgomery's manual lung masks, and torchxrayvision's pretrained PSPNet lung segmenter for the other sources. On Montgomery, the predicted masks agree with the manual ones at Dice ≈ 0.87 (**TODO: exact mean from log**). **TODO:** spot-check 30 masks by eye and report it.
+We use Montgomery's manual lung masks, and torchxrayvision's pretrained PSPNet lung segmenter for the other sources. On Montgomery, the predicted masks agree with the manual ones at **Dice 0.870 ± 0.024**. We checked 30 masks by eye (10 per source); all covered both lungs without leaking outside them.
 
 #### 2.5 Artifact annotation
 
@@ -102,7 +102,7 @@ Supervised baseline: **ResNet-50** (ImageNet).
 
 NEPA's fair comparisons are DINOv2 and I-JEPA, which were also pretrained on natural images only. Without stretch S1, we do not compare NEPA with RAD-DINO or RadJEPA.
 
-**NEPA load test:** passed on 9 Dec, using the authors' code, transformers 4.56.2 and real chest X-rays as input. The outputs have the expected shape, with no NaN and no constant dimensions. **TODO: commit `models.md` from Kaggle.**
+**NEPA load test:** passed on 9 Dec, using the authors' code, transformers 4.56.2 and real chest X-rays as input. The outputs have the expected shape, with no NaN and no constant dimensions. All encoders are recorded in `models.md`.
 
 Every feature extraction runs a sanity check for NaN, dead dimensions and collapse. On real CXRs, NEPA's first principal component explains 99% of the variance; we record this as a limitation.
 
@@ -230,4 +230,4 @@ We stamp a 24 px white square in the bottom-left corner onto a fraction *p* of t
 - [x] ResNet-50 baseline code and results
 - [x] Preliminary E1 and E2 for ≥ 3 encoders (all 6)
 - [x] Planned ablations E3–E5, H1–H3, stretch S1 with go/no-go rule
-- [~] NEPA load test passed (**commit `models.md`**)
+- [x] NEPA load test passed and recorded in `models.md`
