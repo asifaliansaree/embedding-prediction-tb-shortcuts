@@ -51,13 +51,14 @@ def data_path(rel):
     global _BASE
     if (work_dir() / rel).exists():
         return work_dir() / rel
-    if _BASE is None:
-        cands = [work_dir()]
-        if ON_KAGGLE:
-            cands += [p.parent for p in Path("/kaggle/input").glob("**/processed") if p.is_dir()]
-        top = Path(rel).parts[0]
-        _BASE = next((c for c in cands if (c / top).exists()), work_dir())
-    return _BASE / rel
+    if _BASE is None:   # all folders under attached inputs that hold a processed/ tree (searched once)
+        _BASE = [p.parent for p in Path("/kaggle/input").glob("**/processed") if p.is_dir()] if ON_KAGGLE else []
+    # check the file itself, not just the top folder: a script may already have created
+    # /kaggle/working/processed/masks, which must not hide the images in an attached input
+    for b in _BASE:
+        if (b / rel).exists():
+            return b / rel
+    return work_dir() / rel
 
 
 def seed_all(seed):
