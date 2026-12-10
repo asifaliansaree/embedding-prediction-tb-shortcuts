@@ -10,6 +10,12 @@
 2) python src/annotation.py kappa annotations/sheet_A.csv annotations/sheet_B.csv
    Cohen's kappa per column on the shared 100 (quadratic weights for quality) → annotations/kappa.md,
    and the merged data/annotations.csv (overlap: A's label, disagreements flagged).
+
+3) python src/annotation.py human
+   The sheets above were filled by an AI tool, so their kappa is not inter-rater agreement.
+   Each student labels annotations/human_check/human_{A,B}_shared100.csv on their own (the 100
+   shared images only, without looking at the AI labels). This writes annotations/human_check/agreement.md:
+   human A vs human B (the reported kappa) and each human vs the AI labels.
 """
 import argparse
 import sys
@@ -51,6 +57,35 @@ def sample(n, overlap, seed):
     print("wrote", z, "- download it from the notebook output; filenames are image_id with / → __")
 
 
+def agreement(x, y):
+    """kappa + raw agreement per column for two label tables indexed by image_id."""
+    common = x.index.intersection(y.index)
+    rows = []
+    for c in COLS:
+        u, v = x.loc[common, c], y.loc[common, c]
+        ok = u.notna() & v.notna()
+        rows.append(dict(column=c, n=int(ok.sum()),
+                         kappa=round(cohen_kappa_score(u[ok].astype(int), v[ok].astype(int),
+                                                       weights="quadratic" if c == "quality" else None), 3),
+                         agreement=round(float((u[ok] == v[ok]).mean()), 3)))
+    return pd.DataFrame(rows).set_index("column")
+
+
+def human():
+    d = ROOT / "annotations" / "human_check"
+    ha, hb = (pd.read_csv(d / f"human_{w}_shared100.csv").set_index("image_id") for w in "AB")
+    ai = pd.read_csv(ROOT / "annotations" / "sheet_A.csv").set_index("image_id")
+    parts = [("Human A vs human B (inter-rater agreement)", agreement(ha, hb)),
+             ("Human A vs AI labels", agreement(ha, ai)),
+             ("Human B vs AI labels", agreement(hb, ai))]
+    text = "# Agreement on the 100 shared images\n\nQuality uses quadratic-weighted kappa.\n"
+    for title, t in parts:
+        text += f"\n## {title}\n\n" + md(t) + "\n"
+        print(title); print(t.to_string())
+    (d / "agreement.md").write_text(text)
+    print("wrote", d / "agreement.md")
+
+
 def kappa(path_a, path_b):
     a, b = pd.read_csv(path_a), pd.read_csv(path_b)
     sa, sb = a[a.shared == 1].set_index("image_id"), b[b.shared == 1].set_index("image_id")
@@ -84,13 +119,15 @@ def kappa(path_a, path_b):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["sample", "kappa"])
+    ap.add_argument("cmd", choices=["sample", "kappa", "human"])
     ap.add_argument("files", nargs="*")
     ap.add_argument("--n", type=int, default=1000)
     ap.add_argument("--overlap", type=int, default=100)
     a = ap.parse_args()
     if a.cmd == "sample":
         sample(a.n, a.overlap, load_cfg()["seed"])
+    elif a.cmd == "human":
+        human()
     elif len(a.files) != 2:
         sys.exit("kappa needs two sheet paths")
     else:

@@ -1,13 +1,13 @@
 # Datasheet
 
-## Sources (fill in the TODOs)
+## Sources
 
 | source | origin | license | known issues |
 |---|---|---|---|
-| montgomery | USA (Montgomery County, MD) | TODO | small (138); has manual lung masks |
-| shenzhen | China (Shenzhen No.3 Hospital) | TODO | TODO |
-| tbx11k | China (multiple hospitals) | TODO | has healthy / sick-not-TB / TB; sick counted as label 0 |
-| kaggle_tb | mixed sources | TODO | TB and Normal from different sources → confounded; excluded from training |
+| montgomery | USA (Montgomery County, MD) | Public, free for research; NLM asks for attribution and citation of Jaeger et al. 2014 | small (138); has manual lung masks |
+| shenzhen | China (Shenzhen No.3 Hospital) | Public, free for research; NLM asks for attribution and citation of Jaeger et al. 2014 | ~50% TB, much higher than the training pool |
+| tbx11k | China (multiple hospitals) | CC BY 4.0 (Nankai University) | has healthy / sick-not-TB / TB; sick counted as label 0 |
+| kaggle_tb | mixed sources | See the Kaggle page (Rahman et al. 2020); **verify** | TB and Normal from different sources → confounded; excluded from training |
 
 ## Counts before de-duplication
 
@@ -29,7 +29,7 @@
 
 ## De-duplication
 
-pHash, Hamming distance ≤ 4. Removed 194 images in total.
+pHash, Hamming distance ≤ 4 to find candidate pairs, each confirmed by pixel correlation (3,722 candidates → 197 confirmed). Removed 194 images in total.
 
 | source | duplicates removed | in label-conflict groups |
 |---|---|---|
@@ -38,7 +38,7 @@ pHash, Hamming distance ≤ 4. Removed 194 images in total.
 | shenzhen | 0 | 0 |
 | tbx11k | 172 | 0 |
 
-## TBX11K subclasses
+## TBX11K subclasses (counts before de-duplication)
 
 | subclass | n |
 |---|---|
