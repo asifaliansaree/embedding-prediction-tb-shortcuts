@@ -7,7 +7,7 @@
 | montgomery | USA (Montgomery County, MD) | Public, free for research; NLM asks for attribution and citation of Jaeger et al. 2014 | small (138); has manual lung masks |
 | shenzhen | China (Shenzhen No.3 Hospital) | Public, free for research; NLM asks for attribution and citation of Jaeger et al. 2014 | ~50% TB, much higher than the training pool |
 | tbx11k | China (multiple hospitals) | CC BY 4.0 (Nankai University) | has healthy / sick-not-TB / TB; sick counted as label 0 |
-| kaggle_tb | mixed sources | See the Kaggle page (Rahman et al. 2020); **verify** | TB and Normal from different sources → confounded; excluded from training |
+| kaggle_tb | mixed sources | "Data files © Original Authors" (Kaggle; no open license). Authors per the paper: Rahman, Khandakar, Chowdhury et al., IEEE Access 2020. Excluded from training | TB and Normal from different sources → confounded; excluded from training |
 
 ## Counts before de-duplication
 

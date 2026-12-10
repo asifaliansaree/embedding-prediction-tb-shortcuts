@@ -28,7 +28,7 @@ Headline so far:
 | Montgomery | USA, Montgomery County MD (NLM) | Public, free for research; NLM asks for attribution and citation of Jaeger et al. 2014 | 138 images, manual lung masks |
 | Shenzhen | China, Shenzhen No.3 People's Hospital (NLM) | Public, free for research; NLM asks for attribution and citation of Jaeger et al. 2014 | 662 images, ~50% TB |
 | TBX11K | China, multiple hospitals | CC BY 4.0 (Nankai University) | healthy / sick-not-TB / TB; "sick" counted as not-TB |
-| Kaggle TB database | mixed sources | See the Kaggle page (Rahman et al. 2020); **verify** | TB and Normal from different sources (confounded): **excluded from training** |
+| Kaggle TB database | mixed sources | "Data files © Original Authors" (Kaggle; no open license). Authors per the paper: Rahman, Khandakar, Chowdhury et al., IEEE Access 2020. Excluded from training | TB and Normal from different sources (confounded): **excluded from training** |
 
 #### 2.2 Counts and de-duplication
 
@@ -223,7 +223,7 @@ We stamp a 24 px white square in the bottom-left corner onto a fraction *p* of t
 ### Interim checklist
 
 - [x] Progress report
-- [x] Dataset documentation: sources, licenses (Kaggle TB to verify), counts, duplicates, confound check
+- [x] Dataset documentation: sources, licenses, counts, duplicates, confound check
 - [~] Artifact annotations (AI-made, disclosed) + human κ on the shared 100 (**TODO**)
 - [x] Frozen evaluation splits committed
 - [x] Proposed architecture, 2×2 design + NEPA extension, loss
