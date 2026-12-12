@@ -86,6 +86,50 @@ def human():
     print("wrote", d / "agreement.md")
 
 
+def adjudicate():
+    """List A/B conflicts on the shared 100 and write final labels.
+
+    conflicts.csv has one row per (image, column) where A and B differ, with the AI label and a
+    proposed value (majority of A, B, AI; median for quality). Fill the `final` column after
+    discussing; blank `final` falls back to `proposed`. Rerun to rebuild final_shared100.csv.
+    The raw human sheets are never changed.
+    """
+    d = ROOT / "annotations" / "human_check"
+    ha, hb = (pd.read_csv(d / f"human_{w}_shared100.csv").set_index("image_id") for w in "AB")
+    ai = pd.read_csv(ROOT / "annotations" / "sheet_A.csv").set_index("image_id").loc[ha.index]
+    hb = hb.loc[ha.index]
+    rows = []
+    for c in COLS:
+        for i in ha.index[ha[c] != hb[c]]:
+            v = sorted([int(ha.at[i, c]), int(hb.at[i, c]), int(ai.at[i, c])])
+            rows.append(dict(image_id=i, file=i.replace("/", "__", 1) + ".png", column=c,
+                             A=int(ha.at[i, c]), B=int(hb.at[i, c]), AI=int(ai.at[i, c]),
+                             proposed=v[1], final=""))
+    new = pd.DataFrame(rows)
+    path = d / "conflicts.csv"
+    if path.exists():  # keep decisions already typed in; never silently drop one
+        import shutil
+        shutil.copy(path, d / "conflicts.bak.csv")
+        old = pd.read_csv(path, dtype=str)
+        old.columns = old.columns.str.strip().str.lower()
+        old = old[old["final"].fillna("").str.strip() != ""]
+        key = lambda f, c: (str(f).strip().replace("/", "__", 1).removesuffix(".png"), str(c).strip())
+        typed = {key(r.file if "file" in old and pd.notna(r.file) else r.image_id, r.column): str(r.final).strip()
+                 for r in old.itertuples()}
+        new["final"] = [typed.pop(key(r.file.removesuffix(".png"), r.column), "") for r in new.itertuples()]
+        if typed:
+            raise SystemExit(f"{len(typed)} typed decisions match no conflict (IDs edited?), e.g. "
+                             f"{list(typed)[:3]}. Nothing overwritten; backup in conflicts.bak.csv.")
+    new.to_csv(path, index=False)
+    final = ha[["source"] + COLS].copy()
+    for r in new.itertuples():
+        final.at[r.image_id, r.column] = int(r.final) if str(r.final).strip() not in ("", "<NA>") else r.proposed
+    final.reset_index().to_csv(d / "final_shared100.csv", index=False)
+    decided = sum(str(f).strip() not in ("", "<NA>") for f in new.final)
+    print(new.groupby("column").size().to_string())
+    print(f"wrote {path} ({len(new)} conflicts, {decided} decided by hand) and final_shared100.csv")
+
+
 def kappa(path_a, path_b):
     a, b = pd.read_csv(path_a), pd.read_csv(path_b)
     sa, sb = a[a.shared == 1].set_index("image_id"), b[b.shared == 1].set_index("image_id")
@@ -119,7 +163,7 @@ def kappa(path_a, path_b):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["sample", "kappa", "human"])
+    ap.add_argument("cmd", choices=["sample", "kappa", "human", "adjudicate"])
     ap.add_argument("files", nargs="*")
     ap.add_argument("--n", type=int, default=1000)
     ap.add_argument("--overlap", type=int, default=100)
@@ -128,6 +172,8 @@ if __name__ == "__main__":
         sample(a.n, a.overlap, load_cfg()["seed"])
     elif a.cmd == "human":
         human()
+    elif a.cmd == "adjudicate":
+        adjudicate()
     elif len(a.files) != 2:
         sys.exit("kappa needs two sheet paths")
     else:
