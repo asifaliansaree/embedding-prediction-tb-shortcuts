@@ -11,6 +11,9 @@ import torch
 class Encoder:
     def __init__(self, name, cfg, device=None):
         spec = cfg["models"][name]
+        if spec["id"] is None and name == "nepa_cxr":
+            import nepa_utils
+            spec = dict(spec, id=nepa_utils.find_cxr_checkpoint(cfg))
         if spec["id"] is None:
             raise SystemExit(f"models.{name}.id is empty in config.yaml: fill it in first")
         self.name, self.spec, self.cfg = name, spec, cfg

@@ -94,10 +94,19 @@ def inlp(X, site, max_iter=15, stop_margin=0.05, seed=0):
 
 
 # ---------- experiments ----------
+def folds_for(model, cfg):
+    """NEPA-CXR was pretrained on the train images of one LOHO fold only (stretch S1). On the other fold
+    its pretraining set includes that fold's held-out hospital, so it is evaluated on its own fold only."""
+    if model.startswith("nepa_cxr"):
+        return [cfg["nepa"]["heldout_for_cxr"]]
+    return cfg["heldout_hospitals"]
+
+
+
 def exp1(model, cfg, df, variant="clean", label_frac=1.0):
     X, y = load_feats(model, variant), df["label"].values
     rows = []
-    for h in cfg["heldout_hospitals"]:
+    for h in folds_for(model, cfg):
         s = df[f"split_loho_{h}"].values
         for seed in range(cfg["n_seeds"]):
             rng = np.random.default_rng(cfg["seed"] + seed)
@@ -183,7 +192,7 @@ def exp4(model, cfg, df, variant="clean"):
     Records every iteration count, which gives the site-removal vs TB-signal trade-off curve."""
     X, y, site = load_feats(model, variant), df["label"].values, df["source"].values
     rows = []
-    for h in cfg["heldout_hospitals"]:
+    for h in folds_for(model, cfg):
         s = df[f"split_loho_{h}"].values
         tr, va = np.flatnonzero(s == "train"), np.flatnonzero(s == "val")
         sc = StandardScaler().fit(X[tr])
