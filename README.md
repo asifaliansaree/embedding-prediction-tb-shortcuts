@@ -64,9 +64,9 @@ Viva live task (new marker): edit `marker:` in config.yaml, then
 - Kaggle TB database is `exclude`d from training (TB and Normal come from different sources: confounded).
 - sha256 of splits.csv is in `splits/splits.sha256`.
 
-## Before Day 1 (TODO)
-- [ ] NEPA load test: `python src/check_models.py --models nepa` (row lands in models.md)
+## Status (interim, 12 Dec)
+- [x] NEPA load test passed on real CXRs (recorded in `models.md`)
 - [x] RadJEPA: `AIDElab-IITBombay/RadJEPA` (ViT-B/14, Apache-2.0; normalisation not stated by the authors, ImageNet assumed)
-- [ ] Confirm each dataset's folder layout matches the patterns in `build_manifest.py`
-- [ ] Look at ~20 lung masks by eye
-- [ ] Not built yet (week 2): heatmaps / lung-energy %, error-by-artifact analysis, fine-tuning ablation, Gradio app
+- [x] Dataset folder layouts confirmed on Kaggle (counts in `data/datasheet.md`)
+- [x] Lung masks: Dice 0.870 on Montgomery, 30 masks checked by eye
+- [ ] Final (week 2): heatmaps / lung-energy %, error-by-artifact analysis, fine-tuning ablation, Gradio app
