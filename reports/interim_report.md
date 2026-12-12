@@ -65,8 +65,20 @@ We use Montgomery's manual lung masks, and torchxrayvision's pretrained PSPNet l
 
 We sampled 1,000 training-source images, stratified by source × label: 550 per sheet, with 100 shared between the sheets. Each image is labelled for `text_marker`, `tubes_wires`, `black_border`, `rotated` (0/1) and `quality` (1 = poor to 3 = good).
 
-**How the labels were made (disclosed in `AI_USAGE.md`):** an AI assistant filled in all 1,000 images, and a second AI pass reviewed them. No person has verified them yet. Because the same tool filled both sheets, their agreement on the shared 100 (κ = 1.0 on every column) measures the tool's consistency, not inter-rater agreement, so we do not report it as such.
-**Human check (TODO, before submission):** each student labels the 100 shared images independently, without seeing the AI labels (`annotations/human_check/`). `python src/annotation.py human` then gives human–human κ (the inter-rater figure) and each human's agreement with the AI labels.
+**How the labels were made (disclosed in `AI_USAGE.md`):** an AI assistant filled in all 1,000 images, and a second AI pass reviewed them. Because the same tool filled both sheets, their agreement on the shared 100 (κ = 1.0 on every column) measures the tool's consistency, not inter-rater agreement, so we do not report it as such.
+
+**Human check:** each student then labelled the 100 shared images independently, without seeing the AI labels or each other's sheet (`annotations/human_check/`, `python src/annotation.py human`). Human B's first sheet had labels in folder order rather than row order (κ ≈ 0 against everyone); B relabelled by image ID and only the corrected sheet is used. Quality uses quadratic-weighted κ.
+
+| Column | A vs B: κ / agreement | A vs AI | B vs AI | Use |
+|---|---|---|---|---|
+| Text marker | 0.94 / 99% | 0.94 / 99% | 1.00 / 100% | AI labels used on all 1,000 |
+| Tubes / wires | 0.91 / 97% | 0.83 / 94% | 0.91 / 97% | AI labels used on all 1,000 |
+| Black border | 0.43 / 83% | 0.45 / 90% | 0.48 / 85% | Used with caution (moderate) |
+| Rotated | 0.26 / 91% | 0.24 / 94% | 0.27 / 95% | Not used (rare, 1–7%; κ unreliable) |
+| Quality (1–3) | 0.56 / 67% | 0.56 / 78% | 0.49 / 67% | Used with caution (moderate) |
+
+The AI agrees with each human about as well as the two humans agree with each other, so for text markers and tubes/wires we treat the AI labels as human-level. Black border disagreements are mostly about whether a white strip or visible film edge counts; quality disagreements are mostly 2 vs 3. Both rules will be written down more precisely for the final report.
+**Adjudication:** 63 column-level conflicts between A and B (quality 33, black border 17, rotated 9, tubes 3, text 1) are listed in `annotations/human_check/conflicts.csv`; each is settled by discussion, falling back to the majority of A, B and AI (median for quality). All 63 were decided by discussion: 57 agreed with the majority rule, and the other 6 were all black border, where we kept B's "border" call against A and AI. Final labels are in `final_shared100.csv`; the raw human sheets are kept unchanged and κ above is computed before adjudication.
 
 **Artifact frequencies per group** (AI labels, 1,000 images):
 
@@ -224,7 +236,7 @@ We stamp a 24 px white square in the bottom-left corner onto a fraction *p* of t
 
 - [x] Progress report
 - [x] Dataset documentation: sources, licenses, counts, duplicates, confound check
-- [~] Artifact annotations (AI-made, disclosed) + human κ on the shared 100 (**TODO**)
+- [x] Artifact annotations (AI-made, disclosed) + human κ on the shared 100 (A–B κ 0.94 text, 0.91 tubes, 0.43 border, 0.56 quality)
 - [x] Frozen evaluation splits committed
 - [x] Proposed architecture, 2×2 design + NEPA extension, loss
 - [x] ResNet-50 baseline code and results
