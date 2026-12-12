@@ -61,6 +61,21 @@ def load_nepa(model_id, cfg):
     return model.eval()
 
 
+def find_cxr_checkpoint(cfg):
+    """Folder of the NEPA-CXR weights (stretch S1): the final save of nepa_pretrain_cxr.py train,
+    in this notebook's /kaggle/working or in an attached earlier notebook's output."""
+    from common import work_dir
+    name = f"nepa_cxr_heldout_{cfg['nepa']['heldout_for_cxr']}"
+    roots = [work_dir()] + ([Path("/kaggle/input")] if ON_KAGGLE else [])
+    for r in roots:
+        for d in [r / name] + sorted(r.glob(f"**/{name}")):
+            if (d / "model.safetensors").exists() and (d / "config.json").exists():
+                print("NEPA-CXR weights:", d)
+                return str(d)
+    raise SystemExit(f"NEPA-CXR weights not found ({name}/model.safetensors). Run "
+                     "`python src/nepa_pretrain_cxr.py train` first, or attach the notebook that did.")
+
+
 def preprocess(images):
     """Grayscale X-ray → 3 channels → 224×224 → normalise with NEPA's own mean/std."""
     from torchvision import transforms as T
