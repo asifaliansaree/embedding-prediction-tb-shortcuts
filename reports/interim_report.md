@@ -44,6 +44,10 @@ Headline so far:
 
 **Confound check:** In the Kaggle TB database, TB and Normal come from different sources, so a model could separate them by source alone. We therefore never train or evaluate on it. Shenzhen has about 50% TB prevalence, while the training pool has about 10%. This affects threshold-dependent metrics (sensitivity, specificity, ECE), but not AUROC.
 
+![Figure 1](../figures/report/f2_data.png)
+
+*Figure 1. Images per hospital and label after de-duplication (left, log scale) and TB prevalence (right). Prevalence differs strongly between hospitals, which is why hospital identity is a possible shortcut.*
+
 #### 2.3 Frozen splits
 
 `splits/splits.csv` is committed (sha256 `c933a9260e39…cb666`, in `splits/splits.sha256`) and never regenerated.
@@ -80,6 +84,10 @@ We sampled 1,000 training-source images, stratified by source × label: 550 per 
 The AI agrees with each human about as well as the two humans agree with each other, so for text markers and tubes/wires we treat the AI labels as human-level. Black border disagreements are mostly about whether a white strip or visible film edge counts; quality disagreements are mostly 2 vs 3. Both rules will be written down more precisely for the final report.
 **Adjudication:** 63 column-level conflicts between A and B (quality 33, black border 17, rotated 9, tubes 3, text 1) are listed in `annotations/human_check/conflicts.csv`; each is settled by discussion, falling back to the majority of A, B and AI (median for quality). All 63 were decided by discussion: 57 agreed with the majority rule, and the other 6 were all black border, where we kept B's "border" call against A and AI. Final labels are in `final_shared100.csv`; the raw human sheets are kept unchanged and κ above is computed before adjudication.
 
+![Figure 2](../figures/report/f4_agreement.png)
+
+*Figure 2. Agreement on the 100 shared images before adjudication. Text markers and tubes are reliable; black border and quality are moderate; rotated is too rare for κ to be meaningful.*
+
 **Artifact frequencies per group** (AI labels, 1,000 images):
 
 | Group | n | Text marker | Tubes / wires | Black border | Mean quality |
@@ -91,6 +99,10 @@ The AI agrees with each human about as well as the two humans agree with each ot
 | TBX11K TB | 89 | 13% | 7% | 18% | 2.96 |
 
 Text markers alone separate Montgomery and Shenzhen from healthy TBX11K, which is consistent with E2 (hospital identified at ≥ 0.96). "Sick, not TB" images (labelled not-TB) have lower quality and more devices: a confound to watch in the error analysis. `rotated` is too rare (about 1%) to analyse.
+
+![Figure 3](../figures/report/f3_examples.png)
+
+*Figure 3. Top: one normal and one TB image from each hospital. Bottom: examples of each artifact type (adjudicated labels) and the E3 marker trap, the same image without and with the 24 px square (red box).*
 
 ---
 
@@ -118,6 +130,10 @@ NEPA's fair comparisons are DINOv2 and I-JEPA, which were also pretrained on nat
 
 Every feature extraction runs a sanity check for NaN, dead dimensions and collapse. On real CXRs, NEPA's first principal component explains 99% of the variance; we record this as a limitation.
 
+![Figure 4](../figures/report/f1_pipeline.png)
+
+*Figure 4. Pipeline. Each frozen encoder is run once and its pooled features are saved; all experiments are linear probes on those features.*
+
 ---
 
 ### 4. Baseline: ResNet-50 fine-tuned end-to-end
@@ -132,6 +148,10 @@ We trained the baseline on the held-out-Shenzhen fold for 8 epochs, with BCE los
 | **Mean ± SD** | **0.994 ± 0.003** | **0.649 ± 0.041** |
 
 The drop is **≈ 0.35 AUROC**. On Shenzhen at the validation threshold, sensitivity is about 0.98 but specificity is only about 0.07, and ECE is 0.42 versus 0.02 in-distribution. Fine-tuning end-to-end does no better at the unseen hospital than a frozen ResNet-50 probe (0.645).
+
+![Figure 5](../figures/report/f5_baseline.png)
+
+*Figure 5. Baseline: end-to-end ResNet-50, held-out Shenzhen fold, 3 seeds. Near-perfect at seen hospitals, about 0.65 at the unseen one.*
 
 ---
 
@@ -150,6 +170,10 @@ The drop is **≈ 0.35 AUROC**. On Shenzhen at the validation threshold, sensiti
 
 Every encoder scores ≥ 0.94 on seen hospitals and drops by 0.18–0.43 at an unseen one. RAD-DINO transfers best, and I-JEPA is the best encoder pretrained on natural images.
 
+![Figure 6](../figures/report/f6_e1.png)
+
+*Figure 6. E1: TB AUROC at seen hospitals (blue) and at the unseen hospital (orange), for both leave-one-hospital-out folds. Error bars: SD over 3 seeds; dotted line: chance.*
+
 #### 5.2 E2: hospital detector (balanced accuracy over 3 sites, chance 0.333)
 
 | Encoder | All images | Normal images only |
@@ -163,9 +187,13 @@ Every encoder scores ≥ 0.94 on seen hospitals and drops by 0.18–0.43 at an u
 
 Every encoder encodes the hospital almost perfectly, even when trained on normal images only, so this is not explained by TB prevalence. Hospital information alone does not predict unseen-hospital performance: RAD-DINO is both the best hospital detector and the best at transfer.
 
+![Figure 7](../figures/e2_site_accuracy.png)
+
+*Figure 7. E2: a linear probe identifies the hospital from frozen features almost perfectly for every encoder, also when trained on normal images only.*
+
 #### 5.3 E3: shortcut trap (first run, ahead of plan)
 
-We stamp a 24 px white square in the bottom-left corner onto a fraction *p* of the TB training images. We then test on **aligned** images (marker on TB) and **flipped** images (marker on normal images only). The shortcut gap is AUROC(aligned) − AUROC(flipped). Figure: `figures/e3_shortcut_gap.png`. E2 figure: `figures/e2_site_accuracy.png`.
+We stamp a 24 px white square in the bottom-left corner onto a fraction *p* of the TB training images. We then test on **aligned** images (marker on TB) and **flipped** images (marker on normal images only). The shortcut gap is AUROC(aligned) − AUROC(flipped).
 
 | Encoder | p = 0 | p = 0.5 | p = 0.9 | p = 1.0 |
 |---|---|---|---|---|
@@ -175,6 +203,10 @@ We stamp a 24 px white square in the bottom-left corner onto a fraction *p* of t
 | NEPA (mean) | −0.012 | 0.121 | 0.385 | 0.799 |
 | RAD-DINO | −0.002 | 0.003 | **0.013** | 0.018 |
 | RadJEPA | −0.026 | 0.166 | 0.473 | 0.679 |
+
+![Figure 8](../figures/e3_shortcut_gap.png)
+
+*Figure 8. E3: shortcut gap (AUROC aligned − AUROC flipped) as the fraction p of marked TB training images grows. Higher means the probe relies more on the planted marker.*
 
 #### 5.4 Early ablation results (E4, E5)
 
@@ -188,13 +220,33 @@ We stamp a 24 px white square in the bottom-left corner onto a fraction *p* of t
   | RAD-DINO | 0.817 | 0.872 |
 
   On Montgomery, AUROC rises for 5 of 6 encoders (I-JEPA falls, 0.641 → 0.597). Sensitivity falls to about 0.1 there, because the validation threshold does not transfer.
+![Figure 9](../figures/report/f7_lungmask.png)
+
+*Figure 9. E5 lungs-only: unseen-hospital AUROC on the full image vs the lungs-only image (everything outside the predicted lung mask removed).*
+
 - **INLP site removal (E4):** 15 iterations lower hospital accuracy from about 1.0 to only 0.80–0.97. That changes unseen-hospital AUROC by −0.07 to +0.06. In E3, INLP makes the marker gap *larger* for every encoder. Removing hospital directions does not protect against a new shortcut, and it costs a little clean accuracy.
+![Figure 10](../figures/report/f8_inlp.png)
+
+*Figure 10. E4 INLP: hospital accuracy (left) and unseen-hospital TB AUROC (middle, right) as hospital directions are removed, mean over seeds.*
+
+![Figure 11](../figures/report/f9_e3_inlp.png)
+
+*Figure 11. E3 shortcut gap at p = 0.9 before and after INLP: removing hospital directions makes every encoder rely more on the marker.*
+
 - **10% labels (E5):** same-hospital AUROC falls by 0.02–0.06. Unseen-hospital AUROC changes by −0.09 to +0.07, mostly within its seed variation (SD up to 0.08 with 10% labels).
+![Figure 12](../figures/report/f10_labels.png)
+
+*Figure 12. E5 label scarcity: TB AUROC with all vs 10% of the training labels, averaged over both folds.*
+
 - **NEPA pooling (E5):** last-token pooling is much worse than mean pooling:
   - unseen-hospital AUROC is 0.49 / 0.40, versus 0.59 / 0.66 with mean pooling;
   - the E3 gap at p = 0.9 is 0.72, versus 0.39.
 
   The last token reacts strongly to the pasted marker even when the marker is unrelated to TB (gap −0.33 at p = 0).
+
+![Figure 13](../figures/report/f11_nepa_pooling.png)
+
+*Figure 13. E5 NEPA pooling: last-token pooling transfers worse (left) and picks up the marker faster (right) than mean pooling.*
 
 #### 5.5 NEPA hypotheses (preliminary)
 
@@ -203,6 +255,10 @@ We stamp a 24 px white square in the bottom-left corner onto a fraction *p* of t
 | **H1** | NEPA's E3 sensitivity is closer to I-JEPA than to DINOv2 | NEPA 0.385 ± 0.019, I-JEPA 0.211 ± 0.015, DINOv2 0.543 ± 0.043 → NEPA sits midway, slightly closer to DINOv2: **not supported** |
 | **H2** | NEPA's hospital accuracy is lower than DINOv2's | 0.991 vs 0.991: **not supported** |
 | **H3** | NEPA's frozen-probe TB AUROC may trail DINOv2's | 0.981 vs 0.966: **NEPA does not trail** |
+
+![Figure 14](../figures/report/f12_hypotheses.png)
+
+*Figure 14. H1–H3: NEPA against DINOv2 and I-JEPA, the encoders pretrained on natural images only. Error bars: SD over 3 seeds.*
 
 ---
 
@@ -220,6 +276,10 @@ We stamp a 24 px white square in the bottom-left corner onto a fraction *p* of t
 | Stretch S1: NEPA-CXR | Fills NEPA's medical-image cell | **Go/no-go on Wed 16 Dec:** go only if E1 and E2 are complete for all 6 encoders (they are) and Kaggle GPU hours remain (about 25 h left) |
 | Prototype | Gradio demo tested on unseen-hospital images | **To do** |
 
+![Figure 15](../figures/report/f14_timeline.png)
+
+*Figure 15. Planned work from the interim to the final report (28 Dec). Orange: stretch goal S1, decided on 16 Dec.*
+
 ---
 
 ### 7. Limitations so far
@@ -229,6 +289,10 @@ We stamp a 24 px white square in the bottom-left corner onto a fraction *p* of t
 - NEPA's features are dominated by one principal component (99% of the variance). The mean-pooled probe still works, but this may limit what a linear probe can read.
 - RadJEPA's input normalisation is not stated by its authors; we assumed ImageNet statistics.
 - Three seeds per number: we read differences smaller than one SD as "no clear difference".
+
+![Figure 16](../figures/report/f13_reliability.png)
+
+*Figure 16. Calibration at the unseen hospital: reliability diagrams of the E1 probes (one per encoder and fold). Points far from the diagonal mean the predicted probabilities do not transfer.*
 
 ---
 
