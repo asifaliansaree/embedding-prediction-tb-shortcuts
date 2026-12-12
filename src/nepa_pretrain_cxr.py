@@ -78,16 +78,23 @@ def train_cmd(cfg, data, out, ngpu, trial=False, epochs=30):
     return cmd
 
 
-def train(cfg, trial=False, epochs=30):
+def train(cfg, trial=False, epochs=30, gpus=1):
+    """Default: ONE GPU, even on Kaggle's T4 x2 (the tested path). With 2 visible GPUs and plain python,
+    the HF Trainer would silently switch to DataParallel, so we hide the second GPU. --gpus 2 uses torchrun."""
+    import os
     import torch
     import nepa_utils
     repo = nepa_utils.ensure_repo(cfg)
     _, data, out = paths(cfg)
     if trial:
         out = out.with_name(out.name + "_trial")
-    cmd = train_cmd(cfg, data, out, max(torch.cuda.device_count(), 1), trial, epochs)
-    print("running in", repo, ":\n", " ".join(cmd), flush=True)
-    subprocess.run(cmd, cwd=repo, check=True)
+    gpus = max(min(gpus, torch.cuda.device_count()), 1)
+    env = dict(os.environ)
+    if gpus == 1:
+        env["CUDA_VISIBLE_DEVICES"] = "0"
+    cmd = train_cmd(cfg, data, out, gpus, trial, epochs)
+    print(f"running on {gpus} GPU(s) in", repo, ":\n", " ".join(cmd), flush=True)
+    subprocess.run(cmd, cwd=repo, check=True, env=env)
     print("saved to", out)
 
 
@@ -116,7 +123,8 @@ if __name__ == "__main__":
     ap.add_argument("cmd", choices=["export", "train", "curve"])
     ap.add_argument("--trial", action="store_true")
     ap.add_argument("--epochs", type=int, default=30)
+    ap.add_argument("--gpus", type=int, default=1, help="2 = torchrun DDP on both T4s (untested)")
     a = ap.parse_args()
     cfg = load_cfg()
-    {"export": lambda: export(cfg), "train": lambda: train(cfg, a.trial, a.epochs),
+    {"export": lambda: export(cfg), "train": lambda: train(cfg, a.trial, a.epochs, a.gpus),
      "curve": lambda: curve(cfg)}[a.cmd]()
