@@ -11,5 +11,6 @@ pillow
 imagehash
 torchxrayvision
 grad-cam
-gradio
+gradio>=5,<6           # gradio 6 needs huggingface-hub>=1, which breaks transformers 4.56.2
+huggingface-hub>=0.34,<1.0
 tqdm
