@@ -13,7 +13,7 @@ from common import ROOT, work_dir
 from metrics import reliability, ece
 
 # Fixed colour per encoder so every figure matches; NEPA gets its own strong colour (synopsis).
-COLOURS = {"resnet50": "#7f7f7f", "dinov2": "#1f77b4", "raddino": "#9ecae1", "ijepa": "#2ca02c",
+COLOURS = {"resnet50": "#7f7f7f", "dinov2": "#1f77b4", "dinov2_nocrop": "#6baed6", "raddino": "#9ecae1", "ijepa": "#2ca02c",
            "radjepa": "#a1d99b", "nepa": "#d62728", "nepa_cxr": "#8c0000", "resnet50_finetuned": "#3f3f3f"}
 ORDER = list(COLOURS)
 
