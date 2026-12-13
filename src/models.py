@@ -49,7 +49,10 @@ class Encoder:
             # HF_TOKEN from Kaggle Secrets is picked up automatically if set in os.environ
             proc = AutoImageProcessor.from_pretrained(spec["id"])
             self.model = AutoModel.from_pretrained(spec["id"])
-            self.prep = lambda ims: proc(images=[i.convert("RGB") for i in ims], return_tensors="pt")["pixel_values"]
+            kw = {}
+            if spec.get("no_crop"):   # whole image, like the other encoders (DINOv2's centre crop cuts the edges)
+                kw = dict(do_center_crop=False, size={"height": spec["input"], "width": spec["input"]})
+            self.prep = lambda ims: proc(images=[i.convert("RGB") for i in ims], return_tensors="pt", **kw)["pixel_values"]
         self.model.to(self.device, self.dtype).eval()
 
     @property

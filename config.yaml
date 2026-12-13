@@ -33,6 +33,7 @@ dedup:
 models:
   resnet50: {lib: timm, id: resnet50.a1_in1k, batch: 64, family: supervised, pretrain: natural}
   dinov2:   {lib: hf, id: facebook/dinov2-base, extra_pools: [cls], batch: 64, family: DINO, pretrain: natural}
+  dinov2_nocrop: {lib: hf, id: facebook/dinov2-base, no_crop: true, input: 224, extra_pools: [cls], batch: 64, family: DINO, pretrain: natural}  # check: DINOv2's own centre crop hides 87% of the marker
   ijepa:    {lib: hf, id: facebook/ijepa_vith14_1k, extra_pools: [], batch: 8, family: JEPA, pretrain: natural}
   nepa:     {lib: nepa, id: SixAILab/nepa-base-patch14-224, extra_pools: [last], fp32: true, batch: 32, family: NEPA, pretrain: natural}
   raddino:  {lib: hf, id: microsoft/rad-dino, extra_pools: [cls], batch: 32, family: DINO, pretrain: medical}
