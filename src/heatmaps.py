@@ -27,7 +27,7 @@ from PIL import Image
 from common import ROOT, data_path, find_output, load_cfg, work_dir
 from markers import add_marker
 
-VIT_MODELS = ["dinov2", "ijepa", "nepa", "nepa_cxr", "raddino", "radjepa"]
+VIT_MODELS = ["dinov2", "dinov2_nocrop", "ijepa", "nepa", "nepa_cxr", "raddino", "radjepa"]
 
 
 # ---------- geometry: where each image pixel lands in the encoder's input ----------
@@ -245,7 +245,7 @@ def main():
     out_r.mkdir(exist_ok=True)
     out_f.mkdir(exist_ok=True)
 
-    vis = marker_visibility(cfg, [m for m in ["resnet50"] + VIT_MODELS + ["dinov2_nocrop"] if m in cfg["models"]
+    vis = marker_visibility(cfg, [m for m in ["resnet50"] + VIT_MODELS if m in cfg["models"]
                                   and (cfg["models"][m]["id"] or m == "nepa_cxr")])
     vis.to_csv(out_r / "marker_visibility.csv", index=False)
     print("share of the marker visible to each encoder:\n", vis.round(3).to_string(index=False))

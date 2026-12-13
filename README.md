@@ -70,3 +70,13 @@ Viva live task (new marker): edit `marker:` in config.yaml, then
 - [x] Dataset folder layouts confirmed on Kaggle (counts in `data/datasheet.md`)
 - [x] Lung masks: Dice 0.870 on Montgomery, 30 masks checked by eye
 - [ ] Final (week 2): heatmaps / lung-energy %, error-by-artifact analysis, fine-tuning ablation, Gradio app
+
+## Demo (Gradio, runs on a laptop CPU)
+Research prototype, not for clinical use. Needs `probes/*.npz` (made by `src/export_probes.py` on Kaggle).
+```bash
+pip install -r requirements.txt
+python app.py        # open http://127.0.0.1:7860
+```
+Choose an encoder, upload a chest X-ray (try Shenzhen images: the probes never saw that hospital), press
+**Predict** (P(TB) with the spread over 3 probe seeds, decision threshold, evidence map) or **Shortcut test**
+(adds the trap marker and shows how a marker-trained probe reacts).
