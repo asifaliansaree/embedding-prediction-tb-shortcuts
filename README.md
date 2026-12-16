@@ -71,6 +71,20 @@ Viva live task (new marker): edit `marker:` in config.yaml, then
 - [x] Lung masks: Dice 0.870 on Montgomery, 30 masks checked by eye
 - [ ] Final (week 2): heatmaps / lung-energy %, error-by-artifact analysis, fine-tuning ablation, Gradio app
 
+## Kaggle runs (public)
+All computation ran on Kaggle. Each notebook clones this repository and runs the scripts in `src/`
+(the cells are also in `notebooks/kaggle_runner.ipynb`). Notebooks are chained through their outputs.
+
+| Notebook | What it does |
+|---|---|
+| [tb-01-data](https://www.kaggle.com/code/asifaliansaree/tb-01-data) | Download TBX11K / Shenzhen / Montgomery, preprocess, de-duplicate, frozen splits (CPU) |
+| [tb-02-gpu-a](https://www.kaggle.com/code/asifaliansaree/tb-02-gpu-a) | Lung masks and the supervised ResNet-50 baseline (GPU) |
+| [tb-03-extract](https://www.kaggle.com/code/asifaliansaree/tb-03-extract) | Frozen-encoder feature extraction, part 1 (GPU) |
+| [tb-03-extract-b](https://www.kaggle.com/code/asifaliansaree/tb-03-extract-b) | Frozen-encoder feature extraction, part 2 (GPU) |
+| [tb-03-extract-c](https://www.kaggle.com/code/asifaliansaree/tb-03-extract-c) | Frozen-encoder feature extraction, part 3 (GPU) |
+| [tb-04-experiments](https://www.kaggle.com/code/asifaliansaree/tb-04-experiments) | Linear probes, experiments E1-E5, INLP, tables and figures (CPU) |
+| [tb-05-nepa-cxr](https://www.kaggle.com/code/asifaliansaree/tb-05-nepa-cxr) | NEPA continued pre-training on chest X-rays (NEPA-CXR, GPU; after the interim) |
+
 ## Demo (Gradio, runs on a laptop CPU)
 Research prototype, not for clinical use. Needs `probes/*.npz` (made by `src/export_probes.py` on Kaggle).
 ```bash
