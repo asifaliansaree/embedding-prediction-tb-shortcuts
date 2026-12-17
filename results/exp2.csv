@@ -11,6 +11,12 @@ exp2,dinov2,mean,normals_only,2,1.0,0.3333333333333333
 exp2,dinov2,mean,all_images,0,0.9914439946018893,0.3333333333333333
 exp2,dinov2,mean,all_images,1,0.9909041835357625,0.3333333333333333
 exp2,dinov2,mean,all_images,2,0.9939676113360324,0.3333333333333333
+exp2,dinov2_nocrop,mean,normals_only,0,1.0,0.3333333333333333
+exp2,dinov2_nocrop,mean,normals_only,1,1.0,0.3333333333333333
+exp2,dinov2_nocrop,mean,normals_only,2,1.0,0.3333333333333333
+exp2,dinov2_nocrop,mean,all_images,0,0.9994601889338731,0.3333333333333333
+exp2,dinov2_nocrop,mean,all_images,1,0.9994601889338731,0.3333333333333333
+exp2,dinov2_nocrop,mean,all_images,2,0.9994601889338731,0.3333333333333333
 exp2,ijepa,mean,normals_only,0,1.0,0.3333333333333333
 exp2,ijepa,mean,normals_only,1,1.0,0.3333333333333333
 exp2,ijepa,mean,normals_only,2,1.0,0.3333333333333333
