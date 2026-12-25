@@ -13,10 +13,24 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
 import gradio as gr  # noqa: E402
 
+from common import load_cfg  # noqa: E402
 from predict import Predictor, overlay  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
 MODELS = sorted(p.stem for p in (ROOT / "probes").glob("*.npz"))
+
+
+def has_cxr_weights():
+    """NEPA-CXR is our own model: its weights exist only where tb-05-nepa-cxr's output was downloaded."""
+    from nepa_utils import find_cxr_checkpoint
+    try:
+        return bool(find_cxr_checkpoint(load_cfg()))
+    except (Exception, SystemExit):
+        return False
+
+
+if "nepa_cxr" in MODELS and not has_cxr_weights():
+    MODELS.remove("nepa_cxr")
 _cache = {}
 
 
