@@ -1,4 +1,5 @@
 """Report markdown -> PDF with headless Chrome.  python src/make_pdf.py reports/final_report.md   (needs: pip install markdown)"""
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -15,7 +16,9 @@ img{max-width:100%;max-height:150mm;display:block;margin:8pt auto 3pt} p:has(img
 p:has(img)+p{font-size:9pt;color:#333;margin-top:2pt} code{font-size:9pt} li{margin:2pt 0}"""
 src = Path(sys.argv[1]).resolve()
 html = src.with_suffix(".tmp.html")
-body = markdown.markdown(src.read_text(), extensions=["tables", "sane_lists"])
+# python-markdown needs a blank line before a list; GitHub does not
+text = re.sub(r"(?m)^(?!\s*(?:[-*]|\d+\.) )(\S.*)\n(?=(?:- |1\. ))", r"\1\n\n", src.read_text())
+body = markdown.markdown(text, extensions=["tables", "sane_lists"])
 html.write_text(f"<!doctype html><meta charset=utf-8><title>{src.stem}</title><style>{CSS}</style>{body}")
 try:
     subprocess.run([CHROME, "--headless", "--disable-gpu", "--no-pdf-header-footer",
