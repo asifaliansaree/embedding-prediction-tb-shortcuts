@@ -84,6 +84,7 @@ All computation ran on Kaggle. Each notebook clones this repository and runs the
 | [tb-03-extract-c](https://www.kaggle.com/code/asifaliansaree/tb-03-extract-c) | Frozen-encoder feature extraction, part 3 (GPU) |
 | [tb-04-experiments](https://www.kaggle.com/code/asifaliansaree/tb-04-experiments) | Linear probes, experiments E1-E5, INLP, tables and figures (CPU) |
 | [tb-05-nepa-cxr](https://www.kaggle.com/code/asifaliansaree/tb-05-nepa-cxr) | NEPA continued pre-training on chest X-rays (NEPA-CXR, GPU; after the interim) |
+| [tb-06-finetune](https://www.kaggle.com/code/asifaliansaree/tb-06-finetune) | DINOv2 without its centre crop, partial fine-tuning of RAD-DINO and RadJEPA (GPU; after the interim) |
 
 ## Demo (Gradio, runs on a laptop CPU)
 Research prototype, not for clinical use. Needs `probes/*.npz` (made by `src/export_probes.py` on Kaggle).
