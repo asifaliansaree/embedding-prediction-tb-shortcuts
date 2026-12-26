@@ -32,11 +32,18 @@ def has_cxr_weights():
 if "nepa_cxr" in MODELS and not has_cxr_weights():
     MODELS.remove("nepa_cxr")
 _cache = {}
+FIRST_USE = {"ijepa": "2.5 GB", "radjepa": "1.6 GB", "raddino": "0.35 GB", "dinov2": "0.35 GB", "nepa": "0.35 GB",
+             "resnet50": "0.1 GB"}
 
 
 def get(model):
     if model not in _cache:
-        _cache[model] = Predictor(model)
+        gr.Info(f"Loading {model}. The very first time it downloads about {FIRST_USE.get(model, '?')}: "
+                "keep the app running until it finishes.")
+        try:
+            _cache[model] = Predictor(model)
+        except (Exception, SystemExit) as e:
+            raise gr.Error(f"Could not load {model}: {type(e).__name__}: {str(e)[:300]}")
     return _cache[model]
 
 
