@@ -104,7 +104,7 @@ def sanity(X, name=""):
     k = len(X)
     r = dict(name=name, n=int(k), dim=int(X.shape[1]),
              n_nan=int((~np.isfinite(X)).sum()),
-             n_dead_dims=int((std < 1e-7).sum()),
+             n_dead_dims=int((std <= 1e-6 * np.median(std)).sum()),   # relative: RadJEPA's features are ~1e-5 in size
              rel_variation=float(std.mean() / (np.abs(X).mean() + 1e-12)),
              raw_cos=float(((Xn @ Xn.T).sum() - k) / max(k * (k - 1), 1)),
              top_pc_share=float(sv[0] ** 2 / max((sv ** 2).sum(), 1e-24)))
