@@ -64,11 +64,11 @@ class Predictor:
         return dict(p=float(ps.mean()), p_low=float(ps.min()), p_high=float(ps.max()), p_seeds=ps.tolist(),
                     threshold=thr, tb_suspected=bool(ps.mean() >= thr), heatmap=self.heatmap(patches), image=img)
 
-    def shortcut_test(self, img):
+    def shortcut_test(self, img, marker=None):
         """Add the shortcut-trap marker. A probe trained where the marker meant TB (p = 0.9) shows how much
-        a shortcut can move the prediction; the main probe should hardly move."""
+        a shortcut can move the prediction; the main probe should hardly move. marker overrides config settings."""
         img = self._prep(img)
-        marked = add_marker(img, self.cfg["marker"])
+        marked = add_marker(img, {**self.cfg["marker"], **(marker or {})})
         x0, _ = self._features(img)
         x1, _ = self._features(marked)
         main0 = float(np.mean([sigmoid(self._logit(x0, str(k))) for k in range(self.n_seeds)]))
@@ -77,7 +77,7 @@ class Predictor:
                     trap_before=sigmoid(self._logit(x0, "trap")), trap_after=sigmoid(self._logit(x1, "trap")))
 
 
-def overlay(img, h, size=448):
+def overlay(img, h, size=448, strength=0.45):
     """Heatmap on the X-ray as an RGB image (red = towards TB, blue = against)."""
     import matplotlib
     matplotlib.use("Agg")
@@ -87,7 +87,7 @@ def overlay(img, h, size=448):
     v = np.abs(h).max() + 1e-12
     hm = np.asarray(Image.fromarray(((h / v + 1) / 2).astype(np.float32)).resize((size, size), Image.BILINEAR))
     col = matplotlib.colormaps["bwr"](hm)[..., :3]
-    a = 0.45 * np.abs(hm * 2 - 1)[..., None]
+    a = strength * np.abs(hm * 2 - 1)[..., None]
     out = (1 - a) * base[..., None] + a * col
     return Image.fromarray((out.clip(0, 1) * 255).astype(np.uint8))
 

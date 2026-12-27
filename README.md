@@ -24,6 +24,12 @@ src/datasheet.py         counts, dedup and confound notes → data/datasheet.md
 src/annotation.py        sample 1,000 images (+100 shared) and compute Cohen's kappa
 src/baseline_resnet.py   ResNet-50 fine-tuned end-to-end (BCE), one LOHO fold, 3 seeds
 src/report.py            all tables + figures, NEPA hypotheses H1–H3, results/e1_e2.csv (synopsis format)
+src/error_analysis.py    errors by artifact and subgroup, hardest images
+src/heatmaps.py          exact patch-evidence maps, in-lung and marker share
+src/finetune.py          partial fine-tuning of the last blocks
+src/final_stats.py       paired bootstrap and extra figures for the final report
+src/rerun_radjepa.py     repeats every frozen RadJEPA experiment in full precision
+src/export_probes.py, src/predict.py, src/charts.py, app.py   the demo
 notebooks/kaggle_runner.ipynb   how to run every stage on Kaggle
 ```
 Outputs go to `/kaggle/working` on Kaggle and `outputs/` locally.
@@ -85,6 +91,7 @@ All computation ran on Kaggle. Each notebook clones this repository and runs the
 | [tb-04-experiments](https://www.kaggle.com/code/asifaliansaree/tb-04-experiments) | Linear probes, experiments E1-E5, INLP, tables and figures (CPU) |
 | [tb-05-nepa-cxr](https://www.kaggle.com/code/asifaliansaree/tb-05-nepa-cxr) | NEPA continued pre-training on chest X-rays (NEPA-CXR, GPU; after the interim) |
 | [tb-06-finetune](https://www.kaggle.com/code/asifaliansaree/tb-06-finetune) | DINOv2 without its centre crop, partial fine-tuning of RAD-DINO and RadJEPA (GPU; after the interim) |
+| [tb-07-radjepa-fp32](https://www.kaggle.com/code/asifaliansaree/tb-07-radjepa-fp32) | All frozen RadJEPA experiments repeated in full precision (CPU; after the interim). These are the RadJEPA results in this repository |
 
 ## Demo (Gradio, runs on a laptop CPU)
 Research prototype, not for clinical use. Needs `probes/*.npz` (made by `src/export_probes.py` on Kaggle).
@@ -92,6 +99,15 @@ Research prototype, not for clinical use. Needs `probes/*.npz` (made by `src/exp
 pip install -r requirements.txt
 python app.py        # open http://127.0.0.1:7860
 ```
-Choose an encoder, upload a chest X-ray (try Shenzhen images: the probes never saw that hospital), press
-**Predict** (P(TB) with the spread over 3 probe seeds, decision threshold, evidence map) or **Shortcut test**
-(adds the trap marker and shows how a marker-trained probe reacts).
+| Tab | What it does |
+|---|---|
+| Overview | Transfer against shortcut reliance in one chart, and the three hypotheses |
+| Live X-ray test | P(TB), evidence map, a marker you can design to fool the probe, all encoders side by side |
+| Experiments | Six questions (E1-E5) with charts and exact numbers |
+| Head to head | Any two encoders on the same measures |
+| Threshold lab | Move the threshold and count missed cases and false alarms at an unseen hospital |
+| Where it fails | Errors by artifact, evidence maps, hardest images |
+
+All numbers are read from `results/`. Put original X-rays in `examples/` (not in git) for one-click samples; names like
+`CHNCXR_0001_0.png` also show the true label. Use original files: on one test image, re-saving as compressed WebP
+moved DINOv2's P(TB) from 0.44 to 0.04. Without internet the app works once every encoder has been downloaded.

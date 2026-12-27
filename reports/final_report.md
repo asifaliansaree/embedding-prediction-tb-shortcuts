@@ -1,7 +1,7 @@
 # Are TB chest X-ray models reading the disease or the hospital?
 ## Final project report: JEPA and NEPA shortcut stress test
 
-**Team:** Student A (Data & Evaluation), Student B (Models & Methods) · **Date:** Mon 28 Dec 2026 · **Repo tag:** `v1.0-final`
+**Team:** Asif Ali Ansaree (Student B, Models & Methods), Ali Ahmad (Student A, Data & Evaluation) · **Date:** Mon 28 Dec 2026 · **Repo tag:** `v1.0-final`  
 **Code:** github.com/asifaliansaree/embedding-prediction-tb-shortcuts · **Research prototype. Not for clinical use.**
 
 ---
@@ -89,6 +89,8 @@ The AI labels outside the shared 100 were not checked by a person.
 
 **Probe.** Mean of the patch tokens, standardisation, then L2-regularised logistic regression with class-balanced weights. The regularisation strength and the decision threshold are chosen on validation images only. Every result is a mean ± SD over 3 seeds. The seeds change the training subsample, so the SD does not include uncertainty from the choice of test images.
 
+**Numerical precision.** Our first RadJEPA run used half precision, which visibly distorted some of its features. We repeated all its frozen-feature experiments in full precision and report those results. The transfer scores changed by less than 0.004 AUROC and the marker gap at p = 0.9 stayed at 0.473, so rounding does not explain RadJEPA's weak transfer.
+
 | Experiment | What it measures |
 |---|---|
 | **E1** Transfer | TB AUROC at seen and unseen hospitals |
@@ -118,7 +120,7 @@ The AI labels outside the shared 100 were not checked by a person.
 | NEPA | 0.983 ± 0.001 | 0.590 ± 0.002 | 0.979 ± 0.001 | 0.656 ± 0.015 |
 | NEPA-CXR | n/a | n/a | 0.981 ± 0.001 | 0.619 ± 0.023 |
 | RAD-DINO | 0.998 ± 0.000 | **0.704 ± 0.002** | 0.998 ± 0.000 | **0.817 ± 0.020** |
-| RadJEPA | 0.945 ± 0.007 | 0.516 ± 0.019 | 0.939 ± 0.001 | 0.594 ± 0.005 |
+| RadJEPA | 0.945 ± 0.007 | 0.515 ± 0.018 | 0.939 ± 0.001 | 0.595 ± 0.006 |
 
 - A seen-hospital score says little about a new hospital. DINOv2 without the crop scores *higher* at seen hospitals and *lower* at Shenzhen (−0.063, 95% bootstrap CI −0.103 to −0.022). The image edges it regains seem to carry hospital cues.
 - An end-to-end ResNet-50 has the same problem: 0.994 ± 0.003 seen, 0.649 ± 0.041 at Shenzhen.
@@ -142,7 +144,7 @@ Balanced accuracy is 0.987 to 0.999 on all images, and 0.962 to 1.000 when train
 | NEPA-CXR | −0.011 | 0.093 | 0.357 | 0.707 | 99% |
 | NEPA | −0.012 | 0.121 | 0.385 | 0.799 | 99% |
 | DINOv2, no crop | 0.003 | 0.133 | 0.399 | 0.827 | 94% |
-| RadJEPA | −0.026 | 0.166 | 0.473 | 0.679 | 99% |
+| RadJEPA | −0.026 | 0.167 | 0.473 | 0.679 | 99% |
 | DINOv2 | 0.001 | 0.197 | 0.543 | 0.923 | **10%** |
 
 ![Figure 5](../figures/report/f17_e3.png)
@@ -159,7 +161,7 @@ Balanced accuracy is 0.987 to 0.999 on all images, and 0.962 to 1.000 when train
 |---|---|---|---|
 | **H1** marker gap at p = 0.9 | NEPA 0.385, I-JEPA 0.211, DINOv2 0.543 | DINOv2 0.399: NEPA is almost the same | **Not supported** |
 | **H2** hospital accuracy, normals only | NEPA 0.991, DINOv2 0.991 | DINOv2 1.000: NEPA 0.009 lower, both near the ceiling | **Not supported** |
-| **H3** seen-hospital AUROC | NEPA 0.981, DINOv2 0.966 | DINOv2 0.982: equal | **NEPA does not trail** |
+| **H3** seen-hospital AUROC | NEPA 0.981, DINOv2 0.966 | DINOv2 0.983: equal | **NEPA does not trail** |
 
 NEPA is a capable TB feature extractor but not a more robust one than DINOv2. How its tokens are pooled matters: using only the last token lowers unseen-hospital AUROC (0.49 and 0.40, against 0.59 and 0.66 for the mean) and raises the gap to 0.72.
 
@@ -191,7 +193,7 @@ Transfer with the full image became slightly worse (−0.038, 95% bootstrap CI �
 | NEPA | 0.656 → 0.708 | 0.590 → 0.731 |
 | NEPA-CXR | 0.619 → 0.732 | n/a |
 | RAD-DINO | 0.817 → **0.872** | 0.704 → **0.737** |
-| RadJEPA | 0.594 → 0.601 | 0.516 → 0.671 |
+| RadJEPA | 0.595 → 0.604 | 0.515 → 0.674 |
 
 It helps every encoder at Shenzhen (clearly for all but RadJEPA) and 5 of 7 at Montgomery, so cues outside the lungs cause part of the drop. The cost is up to 0.11 AUROC at seen hospitals. On Montgomery the threshold fails: most encoders detect only 10 to 20% of TB cases.
 
@@ -207,7 +209,7 @@ It helps every encoder at Shenzhen (clearly for all but RadJEPA) and 5 of 7 at M
 |---|---|---|---|
 | RAD-DINO frozen | 0.817 ± 0.020 | 0.998 ± 0.000 | 0.013 ± 0.001 |
 | RAD-DINO, last 2 blocks tuned | **0.886 ± 0.027** | 0.990 ± 0.001 | **0.205 ± 0.114** |
-| RadJEPA frozen | 0.594 ± 0.005 | 0.939 ± 0.001 | 0.473 ± 0.037 |
+| RadJEPA frozen | 0.595 ± 0.006 | 0.939 ± 0.001 | 0.473 ± 0.036 |
 | RadJEPA, last 2 blocks tuned | 0.551 ± 0.021 | 0.820 ± 0.010 | 0.842 ± 0.018 |
 
 ![Figure 8](../figures/report/f15_finetune.png)
@@ -274,7 +276,9 @@ Probabilities do not transfer. Calibration error (ECE) at the unseen hospitals i
 `app.py` is a Gradio demo that runs on a laptop. The user picks an encoder and uploads an X-ray. It shows:
 - P(TB) with the range over 3 probes and the validation threshold;
 - the exact heatmap;
-- a **shortcut test** that adds the marker and shows how a normal probe and a trap-trained probe react.
+- a **shortcut test** that adds a marker of any size, corner or brightness and shows how a normal probe and a trap-trained probe react.
+
+Other tabs explore the results in this report: every experiment, any two encoders side by side, and a threshold slider that counts missed cases and false alarms at the unseen hospital.
 
 Its probes never saw Shenzhen images, so a Shenzhen X-ray shows real unseen-hospital behaviour. The page carries a "Not for clinical use" banner. The displayed range covers only the 3 probes; as Section 5.4 shows, it is not a reliable measure of uncertainty at a new hospital.
 
