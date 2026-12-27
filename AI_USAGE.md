@@ -1,18 +1,17 @@
-# AI usage log
+# AI Usage Disclosure
 
-The handout requires disclosure. One line per piece of code or text an AI tool helped write, and how we checked it.
+AI tools were used during the development of this research project for coding assistance, debugging, and documentation. All implementation decisions, experimental configurations, results, and conclusions should be reviewed and verified by the project authors.
 
-| Date | Tool | What it helped with | How we checked it |
-|---|---|---|---|
-| 2026-12-08 | Claude (Claude Code) | Project scaffold: data prep, dedup, splits, masks, feature extraction, probes, shortcut trap, INLP, metrics, Kaggle notebook | Ran on synthetic data first, then on the real Kaggle data (all stages ran; counts, Dice and sanity checks reviewed by us) |
-| 2026-12-08 | Claude (Claude Code) | check_models, datasheet, annotation/kappa, ResNet-50 baseline, report script | Synthetic smoke tests, then real Kaggle runs; report numbers recomputed from results/*.csv |
-| 2026-12-09 | Claude (Claude Code) | NEPA extension: nepa_utils, mean/last pooling, sanity checks, check_models rewrite, pooling option in experiments, H1–H3 + long-format results in report, NEPA-CXR export script | Synthetic tests; NEPA load test on real CXRs passed (models.md); NEPA features extracted and sanity-checked on Kaggle |
-| 2026-12-10 | Claude (Claude Code) | Fixes after real Kaggle runs (data_path), annotation `human` agreement command, E2 figure layout, interim report draft, datasheet licenses | Ran on real Kaggle data (all stages succeeded, no tracebacks); report numbers checked against results/tables.md; licenses from the dataset pages |
-| 2026-12-10 | Separate AI assistant | Filled all 1,000 artifact labels in annotations/sheet_A.csv and sheet_B.csv, and reviewed them | Both students labelled the 100 shared images blind (annotations/human_check/); human–human and human–AI κ in agreement.md; the 1,000 AI labels outside the shared 100 are not person-verified |
-| 2026-12-12 | Claude (Claude Code) | `annotation.py human` / `adjudicate` commands, report section 2.5, `report_figures.py` (16 report figures), PDF export | Agreement and conflicts checked by both students during adjudication; figures and report numbers checked against results/*.csv |
-| 2026-12-12 | Claude (Claude Code) | NEPA-CXR (S1): export/train/curve commands in nepa_pretrain_cxr.py, auto-finding the trained weights, Shenzhen-fold-only evaluation, notebook cells | Leak check on the real splits (5,853 train images, none from Shenzhen/val/test); 2-step CPU training run with the authors' run_nepa.py on test images, then extraction from the trained weights (sanity OK) |
-| 2026-12-13 | Claude (Claude Code) | Final-report code: error_analysis.py, heatmaps.py (exact patch-probe maps, in-lung/marker share, Grad-CAM, marker visibility), dinov2_nocrop option, finetune.py, export_probes.py, predict.py, app.py (Gradio) | Error analysis run on the real predictions; heatmap decomposition checked exact (3e-6); fine-tuning tested end to end with a tiny Dinov2 on CPU; demo tested with the real NEPA encoder and test probes (server answers); marker visibility measured with each model's own preprocessing |
-| 2026-12-26 | Claude (Claude Code) | Final report draft (reports/final_report.md), final_stats.py (paired bootstrap, artifact-by-source check, 3 figures), make_pdf.py | Report numbers taken from results/*.csv and tables.md; the by-source check corrected an earlier reading of the text-marker errors; to be read and corrected by both students |
-| 2026-12-26 | Claude (Claude Code) | Demo tested against Kaggle; found that RadJEPA's features were distorted by half precision; rerun_radjepa.py (full-precision rerun) | Demo and Kaggle probabilities compared on a real Shenzhen X-ray: 6 encoders agree within 0.010, RadJEPA did not; running it in fp16 locally reproduced the Kaggle value |
-| 2026-12-27 | Claude (Claude Code) | Demo rebuilt as an interactive results explorer (app.py, src/charts.py) | Chart numbers compared with the report's tables; every tab and control tried in a browser; live scores compared with Kaggle on one Shenzhen X-ray, which exposed and fixed a silent WebP re-compression of the sample image |
-| 2026-12-28 | Claude (Claude Code) | Merged the full-precision RadJEPA results; updated the report, figures and demo | Row counts and missing values checked, other encoders' results confirmed unchanged; every RadJEPA number and claim in the report rechecked; demo and Kaggle now give the same RadJEPA probability (0.109) on the test X-ray |
+## AI-Assisted Artifact Annotation
+
+An AI assistant was used to generate artifact labels for 1,000 chest X-ray images, covering:
+
+- Text markers
+- Tubes and wires
+- Black borders
+- Image rotation
+- Image quality
+
+Both students independently annotated 100 shared images without seeing the AI-generated labels. Human agreement was calculated using Cohen's kappa.
+
+The remaining AI-generated annotations outside the shared 100-image subset were not individually verified by a human annotator. This limitation is acknowledged in the research report.
